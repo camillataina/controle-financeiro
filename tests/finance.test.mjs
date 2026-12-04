@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import vm from 'node:vm';
 
 const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+const appSource = await readFile(new URL('../src/main.jsx', import.meta.url), 'utf8');
 
 function runExtractedFunction(startText, endText, context = {}) {
   const start = html.indexOf(startText);
@@ -164,6 +165,20 @@ test('removes undefined fields from nested Firestore data while preserving nulls
     fixas: [null]
   });
   assert.equal(source.credito[0].categoria, undefined);
+});
+
+test('waits for the initial verification send before handling signup auth changes', () => {
+  const start = appSource.indexOf('function shouldHandleAuthState(');
+  const end = appSource.indexOf('\n}', start) + 2;
+  assert.notEqual(start, -1);
+  assert.ok(end > start);
+  const context = {};
+  vm.createContext(context);
+  vm.runInContext(appSource.slice(start, end), context);
+
+  assert.equal(context.shouldHandleAuthState({uid:'new-user'}, {uid:'new-user'}, true), false);
+  assert.equal(context.shouldHandleAuthState({uid:'old-user'}, null, false), false);
+  assert.equal(context.shouldHandleAuthState(null, null, false), true);
 });
 
 test('migrates legacy installment labels into canonical fields and infers the start month', () => {

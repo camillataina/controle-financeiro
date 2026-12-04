@@ -27,6 +27,8 @@ window.firebase = firebase;
 window._auth = auth;
 window.doLogout = () => auth.signOut();
 
+let signupInProgress = false;
+
 let deferredInstallPrompt = null;
 window.addEventListener('beforeinstallprompt', event => {
   event.preventDefault();
@@ -64,6 +66,10 @@ const authErrors = {
   'auth/user-not-found': 'E-mail ou senha incorretos.'
 };
 
+function shouldHandleAuthState(user, currentUser, isSignupInProgress) {
+  return !isSignupInProgress && (user?.uid || null) === (currentUser?.uid || null);
+}
+
 function AuthScreen({notice, setNotice}) {
   const [mode, setMode] = useState('login');
   const [email, setEmail] = useState('');
@@ -76,6 +82,7 @@ function AuthScreen({notice, setNotice}) {
     setError('');
     setNotice('');
     setBusy(true);
+    if (mode === 'signup') signupInProgress = true;
     try {
       if (mode === 'signup') {
         const credential = await auth.createUserWithEmailAndPassword(email.trim(), password);
@@ -99,6 +106,7 @@ function AuthScreen({notice, setNotice}) {
     } catch (authError) {
       setError(authErrors[authError.code] || 'Não foi possível acessar. Verifique os dados e tente novamente.');
     } finally {
+      if (mode === 'signup') signupInProgress = false;
       setBusy(false);
     }
   }
@@ -199,6 +207,7 @@ function App() {
     }
 
     const unsubscribe = auth.onAuthStateChanged(async user => {
+      if (!shouldHandleAuthState(user, auth.currentUser, signupInProgress)) return;
       const revision = ++authRevision;
       if (user) {
         if (!user.emailVerified) {
