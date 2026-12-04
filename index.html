@@ -1008,6 +1008,19 @@ function repairCurrentForecasts() {
   if (changed) saveData(true);
 }
 
+function firestoreSafeData(value) {
+  if (Array.isArray(value)) {
+    return value.map(item => item === undefined ? null : firestoreSafeData(item));
+  }
+  if (!value || typeof value !== 'object') return value;
+  const prototype = Object.getPrototypeOf(value);
+  if (prototype !== Object.prototype && prototype !== null) return value;
+  return Object.fromEntries(
+    Object.entries(value)
+      .filter(([, item]) => item !== undefined)
+      .map(([key, item]) => [key, firestoreSafeData(item)])
+  );
+}
 
 function saveData(immediate) {
   if (!window._db || !window._userId) {
@@ -1031,7 +1044,7 @@ function saveData(immediate) {
         STATE[k] &&
         !STATE[k]._isHistoryPlaceholder
       );
-      const saves = keysToSave.map(async k => col.doc(k).set(STATE[k]));
+      const saves = keysToSave.map(async k => col.doc(k).set(firestoreSafeData(STATE[k])));
       // Save metadata (nextId) separately
       await window._db.collection('users').doc(userId)
         .collection('dados').doc('meta').set({ __nextId: nextId });

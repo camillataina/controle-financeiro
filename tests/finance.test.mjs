@@ -148,6 +148,24 @@ test('propagates structured installments even when the description has no X/Y su
   assert.equal(state['2'].credito[0].mesInicio, 'janeiro_2026');
 });
 
+test('removes undefined fields from nested Firestore data while preserving nulls', () => {
+  const context = runExtractedFunction(
+    'function firestoreSafeData(value) {',
+    'function saveData(immediate) {'
+  );
+  const source = {
+    credito: [{name:'Compra',categoria:undefined,extra:{valor:undefined,nota:null}}],
+    fixas: [undefined]
+  };
+  const safe = context.firestoreSafeData(source);
+
+  assert.deepEqual(JSON.parse(JSON.stringify(safe)), {
+    credito: [{name:'Compra',extra:{nota:null}}],
+    fixas: [null]
+  });
+  assert.equal(source.credito[0].categoria, undefined);
+});
+
 test('migrates legacy installment labels into canonical fields and infers the start month', () => {
   const context = runExtractedFunction(
     'function monthKey(year, month) {',

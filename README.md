@@ -46,4 +46,6 @@ A aba **Ajuda** no app explica o uso de despesas, parcelas, privacidade e instal
 
 ## Netlify
 
-O `netlify.toml` configura `npm run build` e publica `dist`. Conecte o repositório ao site Netlify e faça um novo deploy após publicar as regras do Firestore.
+O `netlify.toml` configura `npm run build` e publica `dist`. Para trocar o endereço `*.netlify.app`, altere o nome do site existente nas configurações do próprio site no Netlify; isso mantém o site e seus deploys, mas o endereço escolhido precisa estar disponível. Depois, inclua o novo domínio em Firebase Authentication > Settings > Authorized domains e publique um novo deploy. O app usa a origem atual automaticamente nos links de confirmação e recuperação de senha.
+
+O deploy automático depende de o site estar conectado ao repositório GitHub correto. Após enviar as alterações para a branch publicada, confirme o deploy de produção no painel do Netlify.
