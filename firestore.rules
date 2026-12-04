@@ -1,0 +1,32 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{userId}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    match /extratos/{shareId} {
+      function hasSafeShareFields(data) {
+        return data.keys().hasAll([
+            'pessoa', 'mes', 'geradoEm', 'total', 'pago', 'falta', 'cartoes', 'acombinar'
+          ])
+          && data.keys().hasOnly([
+            'pessoa', 'mes', 'geradoEm', 'total', 'pago', 'falta', 'cartoes', 'acombinar'
+          ])
+          && data.pessoa is string
+          && data.mes is string
+          && data.geradoEm is string
+          && data.total is number
+          && data.pago is number
+          && data.falta is number
+          && data.cartoes is map
+          && data.acombinar is list;
+      }
+
+      allow read: if hasSafeShareFields(resource.data);
+      allow create: if request.auth != null && hasSafeShareFields(request.resource.data);
+      allow update, delete: if false;
+    }
+  }
+}

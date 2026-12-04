@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.firebase/
+.netlify/
+npm-debug.log*
+.env
+.env.*
+!.env.example
+*-service-account*.json
+service-account*.json
+serviceAccount*.json
+firebase-debug.log
+*.pem
+*.key

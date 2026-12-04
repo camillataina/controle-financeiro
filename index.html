@@ -1,0 +1,3256 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>💜 Controle Financeiro</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#3730a3">
+
+<style>
+:root {
+  --bg:#f5f3ff; --surface:#fff; --surface2:#f8f7ff;
+  --border:#e4e0f5; --border-strong:#c4bde8;
+  --text:#1e1b3a; --text2:#5b5680; --text3:#9990c0;
+  --purple:#7c3aed; --purple-l:#ede9fe;
+  --green:#059669;  --green-l:#d1fae5;
+  --red:#dc2626;    --red-l:#fee2e2;
+  --amber:#d97706;  --amber-l:#fef3c7;
+  --blue:#2563eb;   --blue-l:#dbeafe;
+  --teal:#0d9488;   --teal-l:#ccfbf1;
+  --radius:10px; --radius-lg:14px;
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+     background:var(--bg);color:var(--text);min-height:100vh;
+     -webkit-text-size-adjust:100%}
+
+/* ── LOGIN ── */
+#login-screen{
+  min-height:100vh;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(135deg,#1e1b3a 0%,#3730a3 100%);
+  padding:1rem;
+}
+.login-box{
+  background:white;border-radius:20px;padding:2rem 1.5rem;
+  width:100%;max-width:360px;text-align:center;
+}
+.login-box h1{font-size:1.3rem;color:var(--purple);margin-bottom:.25rem}
+.login-box p{font-size:.85rem;color:var(--text2);margin-bottom:1.25rem}
+.login-box input{
+  width:100%;padding:.75rem 1rem;border:1.5px solid var(--border);
+  border-radius:var(--radius);font-size:1rem;margin-bottom:.75rem;
+  outline:none;-webkit-appearance:none;
+}
+.login-box input:focus{border-color:var(--purple)}
+.btn-login{
+  width:100%;padding:.875rem;background:var(--purple);color:white;
+  border:none;border-radius:var(--radius);font-size:1rem;font-weight:600;
+  cursor:pointer;-webkit-tap-highlight-color:transparent;
+}
+.login-err{color:var(--red);font-size:.82rem;margin-top:.5rem;min-height:1.2rem}
+.auth-notice{background:var(--purple-l);border-radius:8px;color:var(--purple);padding:.65rem .75rem;margin:.5rem 0;font-size:.82rem}
+.text-button{background:none;border:0;color:var(--purple);cursor:pointer;font-size:.85rem;margin:.5rem .25rem;padding:.4rem}
+.text-button:disabled{opacity:.55;cursor:wait}
+.help-list{padding-left:1.2rem;margin:.5rem 0 0;color:var(--text2);font-size:.86rem;line-height:1.65}
+.help-list li{margin:.35rem 0}
+.help-faq{border-top:1px solid var(--border);padding:.75rem 0;color:var(--text2);font-size:.86rem}
+.help-faq summary{cursor:pointer;font-weight:600;color:var(--text)}
+.help-faq p{margin:.5rem 0 0;line-height:1.55}
+
+/* ── APP SHELL ── */
+#app{display:none;max-width:800px;margin:0 auto;padding:.75rem}
+
+/* ── TOPBAR ── */
+.topbar{
+  display:flex;align-items:center;justify-content:space-between;
+  background:#1e1b3a;border-radius:var(--radius-lg);padding:.75rem 1rem;
+  margin-bottom:.875rem;gap:.5rem;flex-wrap:wrap;
+}
+.topbar-left{display:flex;align-items:center;gap:.6rem;min-width:0}
+.topbar-title{font-size:.95rem;font-weight:700;color:white;white-space:nowrap}
+.topbar-sub{font-size:.7rem;color:#9990c0}
+.month-nav{display:flex;align-items:center;gap:.4rem;flex-shrink:0}
+.month-btn{
+  background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);
+  border-radius:8px;padding:6px 11px;cursor:pointer;color:white;font-size:.9rem;
+  -webkit-tap-highlight-color:transparent;min-width:36px;text-align:center;
+}
+.month-lbl{font-size:.88rem;font-weight:600;color:white;min-width:90px;text-align:center}
+.btn-logout{
+  background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);
+  border-radius:8px;padding:5px 10px;cursor:pointer;color:#ccc;font-size:.78rem;
+  -webkit-tap-highlight-color:transparent;
+}
+.sync-badge{
+  font-size:.68rem;padding:3px 8px;border-radius:20px;
+  background:var(--green-l);color:var(--green);font-weight:600;white-space:nowrap;
+}
+.sync-badge.saving{background:var(--amber-l);color:var(--amber)}
+
+/* ── TABS ── */
+.tabs{
+  display:flex;gap:0;overflow-x:auto;
+  border-bottom:1.5px solid var(--border);margin-bottom:.875rem;
+  scrollbar-width:none;-webkit-overflow-scrolling:touch;
+}
+.tabs::-webkit-scrollbar{display:none}
+.tab{
+  padding:9px 12px;cursor:pointer;font-size:.78rem;color:var(--text2);
+  border-bottom:2px solid transparent;margin-bottom:-1.5px;white-space:nowrap;
+  flex-shrink:0;-webkit-tap-highlight-color:transparent;
+}
+.tab.active{color:var(--purple);border-bottom-color:var(--purple);font-weight:600}
+
+/* ── METRICS ── */
+.metrics{
+  display:grid;grid-template-columns:repeat(2,1fr);
+  gap:8px;margin-bottom:.875rem;
+}
+.metric{
+  background:white;border-radius:var(--radius);padding:.75rem;
+  border:1px solid var(--border);display:flex;flex-direction:column;gap:3px;
+}
+.metric-lbl{font-size:.65rem;color:var(--text3);font-weight:500;text-transform:uppercase;letter-spacing:.03em}
+.metric-val{font-size:1.1rem;font-weight:700;color:var(--text);line-height:1.2}
+.metric-val.red{color:var(--red)}
+.metric-val.green{color:var(--green)}
+.metric-val.warn{color:var(--amber)}
+.metric-val.purple{color:var(--purple)}
+
+/* ── CARDS ── */
+.card{
+  background:white;border:1px solid var(--border);border-radius:var(--radius-lg);
+  padding:.75rem .875rem;margin-bottom:.5rem;
+}
+.card-hd{
+  display:flex;align-items:flex-start;justify-content:space-between;
+  margin-bottom:.5rem;gap:.5rem;flex-wrap:wrap;
+}
+.card-name{font-size:.875rem;font-weight:600;color:var(--text);flex:1;min-width:0}
+.card-total{font-size:.875rem;font-weight:700;color:var(--red);white-space:nowrap}
+
+/* ── ITEM ROW ── */
+.irow{
+  display:flex;align-items:center;gap:5px;padding:7px 0;
+  border-bottom:1px solid var(--border);min-width:0;
+  flex-wrap:wrap;
+}
+.irow:last-child{border-bottom:none}
+.irow-name{
+  flex:1;color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font-size:.82rem;min-width:0;
+}
+.irow-name.paid{text-decoration:line-through;opacity:.5}
+.irow-meta{font-size:.68rem;color:var(--text3);white-space:nowrap;flex-shrink:0}
+.category-tag{display:inline-block;padding:2px 6px;border-radius:10px;background:var(--purple-l);color:var(--purple);font-size:.64rem;line-height:1.3;white-space:nowrap;flex-shrink:0}
+.irow-cartao{font-size:.72rem;color:var(--text3);white-space:normal;flex-shrink:0;
+  word-break:break-word;max-width:120px;line-height:1.3}
+.irow-val{font-size:.8rem;font-weight:600;color:var(--text);white-space:nowrap;flex-shrink:0}
+.irow-val.paid{color:var(--green)}
+.check{
+  width:22px;height:22px;border:1.5px solid var(--border-strong);
+  border-radius:5px;cursor:pointer;flex-shrink:0;display:flex;
+  align-items:center;justify-content:center;background:var(--surface2);
+  font-size:.8rem;-webkit-tap-highlight-color:transparent;
+}
+.check.on{background:var(--green);border-color:var(--green);color:white}
+.btn-ic{
+  background:none;border:none;cursor:pointer;color:var(--text3);
+  padding:4px 5px;border-radius:5px;font-size:.82rem;line-height:1;
+  flex-shrink:0;-webkit-tap-highlight-color:transparent;min-width:28px;
+  text-align:center;
+}
+.total-row{
+  display:flex;justify-content:space-between;padding:7px 0 0;
+  margin-top:5px;border-top:1px solid var(--border-strong);
+  font-size:.85rem;font-weight:700;
+}
+.total-row .lbl{color:var(--text2)}
+.total-row .val{color:var(--red)}
+.total-row .val.green{color:var(--green)}
+
+/* ── SECTION HEADER ── */
+.sec-hd{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:.5rem;margin-top:.75rem;
+}
+.sec-title{font-size:.75rem;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.05em}
+.btn-add{
+  background:none;border:1px solid var(--purple);border-radius:8px;
+  padding:5px 10px;cursor:pointer;font-size:.75rem;color:var(--purple);
+  display:flex;align-items:center;gap:4px;white-space:nowrap;
+  -webkit-tap-highlight-color:transparent;
+}
+
+/* ── PESSOA CARD ── */
+.pessoas-grid{display:grid;grid-template-columns:1fr;gap:.5rem}
+.subhd{
+  font-size:.68rem;font-weight:600;color:var(--text3);text-transform:uppercase;
+  letter-spacing:.04em;margin:6px 0 3px;padding-top:5px;
+  border-top:1px solid var(--border);
+}
+.pay-row{
+  display:flex;align-items:center;justify-content:space-between;
+  border-radius:8px;padding:7px 10px;margin-top:6px;font-size:.8rem;
+}
+.pay-row.received{background:var(--green-l);color:var(--green)}
+.pay-row.pending{background:var(--amber-l);color:var(--amber)}
+.pay-row.zero{background:var(--red-l);color:var(--red)}
+.pay-row span.val{font-weight:700}
+.btn-reg{
+  display:flex;align-items:center;gap:4px;margin-top:6px;
+  background:none;border:1px solid var(--teal);border-radius:8px;
+  padding:5px 10px;cursor:pointer;font-size:.78rem;color:var(--teal);
+  -webkit-tap-highlight-color:transparent;
+}
+
+/* ── CARTÃO CARD ── */
+.limit-bar{height:5px;background:var(--surface2);border-radius:3px;margin-top:4px;overflow:hidden}
+.limit-fill{height:100%;border-radius:3px;transition:width .4s}
+.limit-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:8px 0}
+.limit-item .lbl{font-size:.68rem;color:var(--text3)}
+.limit-item .val{font-size:.9rem;font-weight:700}
+.badge{font-size:.68rem;padding:2px 7px;border-radius:20px;font-weight:600}
+.badge.ok{background:var(--green-l);color:var(--green)}
+.badge.warn{background:var(--amber-l);color:var(--amber)}
+.badge.danger{background:var(--red-l);color:var(--red)}
+.btn-pagar{
+  background:none;border:1px solid var(--green);border-radius:8px;
+  padding:5px 10px;cursor:pointer;font-size:.78rem;color:var(--green);
+  -webkit-tap-highlight-color:transparent;
+}
+.paid-badge{
+  background:var(--green-l);color:var(--green);border-radius:8px;
+  padding:4px 10px;font-size:.78rem;font-weight:600;display:inline-block;margin-top:6px;
+}
+
+/* ── MODAL ── */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,.55);
+  display:flex;align-items:flex-end;justify-content:center;
+  z-index:1000;padding:0;
+}
+.modal{
+  background:white;border-radius:var(--radius-lg) var(--radius-lg) 0 0;
+  padding:1.25rem 1.25rem 2rem;
+  width:100%;max-width:480px;max-height:90vh;overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
+}
+.modal h3{font-size:1rem;font-weight:700;margin-bottom:1rem;color:var(--text)}
+.form-row{display:flex;flex-direction:column;gap:5px;margin-bottom:.875rem}
+.form-row label{font-size:.8rem;color:var(--text2);font-weight:500}
+.form-row input,.form-row select{
+  padding:.75rem 1rem;border:1.5px solid var(--border);border-radius:8px;
+  font-size:1rem;outline:none;width:100%;-webkit-appearance:none;
+  background:white;
+}
+.form-row input:focus,.form-row select:focus{border-color:var(--purple)}
+.modal-btns{display:flex;gap:8px;justify-content:flex-end;margin-top:1.25rem}
+.btn-save{
+  background:var(--purple);border:none;border-radius:8px;
+  padding:.65rem 1.5rem;cursor:pointer;font-size:.95rem;color:white;font-weight:600;
+  -webkit-tap-highlight-color:transparent;flex:1;
+}
+.btn-cancel{
+  background:none;border:1.5px solid var(--border-strong);border-radius:8px;
+  padding:.65rem 1.25rem;cursor:pointer;font-size:.95rem;color:var(--text2);
+  -webkit-tap-highlight-color:transparent;
+}
+.btn-delete{
+  background:var(--red-l);border:none;border-radius:8px;
+  padding:.65rem .9rem;cursor:pointer;font-size:.88rem;color:var(--red);font-weight:600;
+  margin-right:auto;-webkit-tap-highlight-color:transparent;
+}
+
+/* ── PROJEÇÃO BANNER ── */
+.proj-banner{
+  background:var(--blue-l);border:1px solid #93c5fd;border-radius:var(--radius);
+  padding:.7rem .875rem;margin-bottom:.875rem;font-size:.8rem;color:var(--blue);
+}
+
+/* ── CHART ── */
+.chart-wrap{position:relative;width:100%;height:180px;margin:.75rem 0}
+.legend-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:.75rem;font-size:.75rem;color:var(--text2)}
+.legend-dot{width:9px;height:9px;border-radius:2px;display:inline-block;margin-right:3px}
+
+/* ── MISC ── */
+.loading{text-align:center;padding:3rem;color:var(--text3);font-size:.9rem}
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border-strong);border-radius:10px}
+
+/* ── TABLET / DESKTOP (≥600px) ── */
+@media (min-width:600px){
+  #app{padding:1rem}
+  .metrics{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+  .pessoas-grid{grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
+  .modal-overlay{align-items:center;padding:1rem}
+  .modal{border-radius:var(--radius-lg);padding:1.5rem}
+  .topbar{padding:.9rem 1.25rem}
+  .month-lbl{min-width:100px}
+  .chart-wrap{height:200px}
+  .irow{flex-wrap:nowrap}
+  .irow-cartao{white-space:nowrap;max-width:none;word-break:normal}
+}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.55}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-spinner{
+  width:38px;height:38px;margin:0 auto 1rem;border:4px solid var(--purple-l);
+  border-top-color:var(--purple);border-radius:50%;animation:spin .8s linear infinite
+}
+</style>
+
+
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen" style="display:flex">
+</div>
+
+<!-- APP -->
+<div id="app">
+  <div class="topbar">
+    <div class="topbar-left">
+      <div>
+        <div class="topbar-title">💜 Controle Financeiro</div>
+        <div class="topbar-sub" id="sub-lbl">Julho 2026</div>
+      </div>
+      <span class="sync-badge" id="sync-badge">✓ Salvo</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <div class="month-nav">
+                <button onclick="window.requestNotifPermission&&requestNotifPermission()"
+          title="Notificações de vencimento"
+          style="background:none;border:none;cursor:pointer;padding:4px 8px;
+            border-radius:8px;color:var(--text2);line-height:1;font-size:.85rem">🔔</button>
+                <button id="install-app" class="btn-add" onclick="window.installApp&&installApp()" style="display:none">Instalar app</button>
+        <button class="month-btn" onclick="chMonth(-1)">‹</button>
+        <span class="month-lbl" id="month-lbl"></span>
+        <button class="month-btn" onclick="chMonth(1)">›</button>
+      </div>
+      <button class="btn-logout" onclick="doLogout()">Sair</button>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" onclick="setTab('resumo',this)">📊 Resumo</div>
+    <div class="tab" onclick="setTab('camilla',this)">💰 Meu orçamento</div>
+    <div class="tab" onclick="setTab('pessoas',this)">👥 Pessoas</div>
+    <div class="tab" id="celebrart-tab" onclick="setTab('celebrart',this)">🎨 Celebr'art</div>
+    <div class="tab" onclick="setTab('cartoes',this)">💳 Cartões</div>
+    <div class="tab" onclick="setTab('conciliacao',this)">🔍 Conciliação</div>
+    <div class="tab" onclick="setTab('ajuda',this)">❓ Ajuda</div>
+  </div>
+
+  <div id="tab-resumo"></div>
+  <div id="tab-camilla"   style="display:none"></div>
+  <div id="tab-pessoas"   style="display:none"></div>
+  <div id="tab-celebrart" style="display:none"></div>
+  <div id="tab-cartoes"      style="display:none"></div>
+  <div id="tab-conciliacao" style="display:none"></div>
+  <div id="tab-ajuda" style="display:none"></div>
+</div>
+
+<!-- MODAL CONTAINER -->
+<div id="modal-root"></div>
+
+<script>
+// ─────────────────────────────────────────────────────────────────────────────
+// AUTH
+// ─────────────────────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────────────────
+// DATA MODEL
+// ─────────────────────────────────────────────────────────────────────────────
+let nextId = 1;
+const uid = () => String(nextId++);
+
+function installmentOf(item) {
+  const current = Number(item.parcelaAtual);
+  const total = Number(item.parcelaTotal);
+  if (Number.isInteger(current) && Number.isInteger(total) && current > 0 && current <= total) {
+    return {current, total};
+  }
+  const legacy = (item.name || '').match(/(\d+)\/(\d+)/);
+  if (!legacy) return null;
+  const legacyCurrent = Number(legacy[1]);
+  const legacyTotal = Number(legacy[2]);
+  return legacyCurrent > 0 && legacyCurrent <= legacyTotal
+    ? {current:legacyCurrent, total:legacyTotal}
+    : null;
+}
+
+function installmentLabel(name, current, total) {
+  const base = installmentBaseName(name);
+  return `${base} ${current}/${total}`.trim();
+}
+
+function installmentBaseName(name) {
+  return (name || '').replace(/\s*\d+\/\d+\s*/, ' ').trim();
+}
+
+function mkItem(name, val, cartao, nota, parcelaAtual, parcelaTotal, mesInicio) {
+  if (parcelaAtual == null || parcelaTotal == null) {
+    const m = (name||'').match(/(\d+)\/(\d+)/);
+    parcelaAtual = m ? parseInt(m[1], 10) : null;
+    parcelaTotal = m ? parseInt(m[2], 10) : null;
+  }
+  return { id: uid(), name, val, cartao: cartao||'', nota: nota||'', pago: false,
+           parcelaAtual: parcelaAtual||null, parcelaTotal: parcelaTotal||null,
+           mesInicio: mesInicio || null };
+}
+
+const CARTAO_DIA = {
+  'Nubank':16,'Santander':8,'Mercado Pago':10,'PicPay':10,
+  'Renner':15,'Riachuelo':5,'Will Bank':5,'CEA':17
+};
+
+const EXPENSE_CATEGORIES = [
+  'Moradia',
+  'Alimentação',
+  'Transporte',
+  'Saúde',
+  'Educação',
+  'Lazer',
+  'Compras',
+  'Serviços e assinaturas',
+  'Dívidas e taxas',
+  'Viagens',
+  'Outros'
+];
+const EXPENSE_CATEGORY_COLORS = [
+  '#7c3aed','#059669','#2563eb','#dc2626','#d97706','#0d9488',
+  '#db2777','#4f46e5','#64748b','#ea580c','#a8a29e'
+];
+
+function buildEmptyData() {
+  return {
+    salario: 0,
+    salario1: 0,
+    salario2: 0,
+    debito: [],
+    caixaCelebrart: 0,
+    fixas: [],
+    credito: [],
+    celebrart: [],
+    pessoas: {},
+    cartoes: {}
+  };
+}
+
+function canonicalizeExpenseCategories(data) {
+  let changed = false;
+  ['fixas','credito','debito'].forEach(section => {
+    (data[section] || []).forEach(item => {
+      if (!EXPENSE_CATEGORIES.includes(item.categoria)) {
+        item.categoria = 'Outros';
+        changed = true;
+      }
+    });
+  });
+  return changed;
+}
+
+function expenseCategoryTotals(data) {
+  const totals = {};
+  ['fixas','credito','debito'].forEach(section => {
+    (data[section] || []).forEach(item => {
+      const categoria = EXPENSE_CATEGORIES.includes(item.categoria) ? item.categoria : 'Outros';
+      const valor = Number(item.val);
+      if (!Number.isFinite(valor) || valor <= 0) return;
+      totals[categoria] = (totals[categoria] || 0) + valor;
+    });
+  });
+  return Object.entries(totals)
+    .sort((a,b) => b[1] - a[1] || a[0].localeCompare(b[0], 'pt-BR'));
+}
+
+function canonicalizeInstallments(data, monthKey) {
+  let changed = false;
+  const normalize = item => {
+    const installment = installmentOf(item);
+    if (!installment) return;
+    const storedStart = typeof item.mesInicio === 'string'
+      ? monthKeyFromInput(item.mesInicio) || item.mesInicio
+      : '';
+    const startMonth = storedStart || addMonths(monthKey, 1 - installment.current);
+    if (item.parcelaAtual !== installment.current ||
+        item.parcelaTotal !== installment.total ||
+        item.mesInicio !== startMonth) {
+      item.parcelaAtual = installment.current;
+      item.parcelaTotal = installment.total;
+      item.mesInicio = startMonth;
+      changed = true;
+    }
+  };
+  ['fixas','credito','debito','celebrart'].forEach(section =>
+    (data[section] || []).forEach(normalize)
+  );
+  Object.values(data.pessoas || {}).forEach(person =>
+    (person.items || []).forEach(normalize)
+  );
+  return changed;
+}
+
+function advanceMonth(data) {
+  // Rules for each item type:
+  // FIXAS:      no X/Y → always repeat every month (recurring bill)
+  //             with X/Y → advance parcela, drop when done
+  // CREDITO:    no X/Y → à vista, does NOT repeat next month
+  //             with X/Y → advance parcela, drop when done
+  // CELEBRART:  same as CREDITO (no X/Y = à vista, X/Y = parcela)
+  // PESSOAS:    same as CREDITO
+  //             pagoPessoa resets to 0 each month
+
+  const clone = JSON.parse(JSON.stringify(data));
+
+  // Advance parcelas only (drops à-vista and finished parcelas)
+  function advParc(arr) {
+    const out = [];
+    arr.forEach(i => {
+      const installment = installmentOf(i);
+      if (!installment) return; // à vista — does NOT carry over
+      if (installment.current < installment.total) {
+        const parcelaAtual = installment.current + 1;
+        out.push({...i, id:uid(), pago:false,
+          name: installmentLabel(i.name, parcelaAtual, installment.total),
+          parcelaAtual, parcelaTotal: installment.total, _auto: true});
+      }
+      // cur === tot → last parcela paid, done — drop it
+    });
+    return out;
+  }
+
+  // Fixas: always repeat (recurring), just reset pago
+  function advFixas(arr) {
+    return arr.map(i => {
+      const installment = installmentOf(i);
+      if (!installment) return {...i, id:uid(), pago:false, _auto:true}; // recurring fixed bill
+      if (installment.current < installment.total) {
+        const parcelaAtual = installment.current + 1;
+        return {...i, id:uid(), pago:false,
+          name: installmentLabel(i.name, parcelaAtual, installment.total),
+          parcelaAtual, parcelaTotal: installment.total};
+      }
+      return null; // parcela finished
+    }).filter(Boolean);
+  }
+
+  clone.fixas     = advFixas(clone.fixas);
+  clone.credito   = advParc(clone.credito);
+  clone.debito    = advParc(clone.debito || []);
+  clone.celebrart = advParc(clone.celebrart);
+  Object.entries(clone.pessoas).forEach(([k,p]) => {
+    clone.pessoas[k] = { pagoPessoa:0, items: advParc(p.items) };
+  });
+  Object.keys(clone.cartoes).forEach(k => {
+    clone.cartoes[k].pago = false;
+    clone.cartoes[k].pagoParcial = 0;
+    clone.cartoes[k].faturaReal = 0; // each month has its own fatura
+  });
+  clone.caixaCelebrart = 0;
+  delete clone._monthStarted; // new month hasn't started yet
+  return clone;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// FIREBASE PERSISTENCE
+// ─────────────────────────────────────────────────────────────────────────────
+// ── Dynamic month system ────────────────────────────────────────────────
+const PT_MONTHS = ['janeiro','fevereiro','março','abril','maio','junho',
+                   'julho','agosto','setembro','outubro','novembro','dezembro'];
+const PT_MONTHS_LABEL = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho',
+                          'Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+
+function monthKey(year, month) {
+  // month: 0-based JS month
+  return PT_MONTHS[month] + '_' + year;
+}
+function monthLabel(year, month) {
+  return PT_MONTHS_LABEL[month] + ' ' + year;
+}
+function parseMonthKey(key) {
+  // "julho_2026" → {year:2026, month:6}
+  const parts = key.split('_');
+  const year = parseInt(parts[parts.length-1]);
+  const monthName = parts.slice(0,-1).join('_');
+  const month = PT_MONTHS.indexOf(monthName);
+  return { year, month };
+}
+function addMonths(key, n) {
+  const { year, month } = parseMonthKey(key);
+  const d = new Date(year, month + n, 1);
+  return monthKey(d.getFullYear(), d.getMonth());
+}
+function monthInputValue(key) {
+  const {year, month} = parseMonthKey(key);
+  return Number.isInteger(year) && month >= 0
+    ? `${year}-${String(month + 1).padStart(2, '0')}`
+    : '';
+}
+function monthKeyFromInput(value) {
+  const match = (value || '').match(/^(\d{4})-(\d{2})$/);
+  if (!match) return '';
+  const month = Number(match[2]);
+  return month >= 1 && month <= 12 ? monthKey(Number(match[1]), month - 1) : '';
+}
+
+// Base month = current real month
+const NOW = new Date();
+const BASE_KEY = monthKey(NOW.getFullYear(), NOW.getMonth()); // e.g. "julho_2026"
+
+// Navigation: unlimited history backwards, BASE_KEY is current, +2 projections forward
+// getMonthKeys() returns the 4 "default" months for initial display and ensureProjections
+function getMonthKeys() {
+  return [
+    addMonths(BASE_KEY, -1), // previous month (history)
+    BASE_KEY,                // current month
+    addMonths(BASE_KEY,  1), // projection 1
+    addMonths(BASE_KEY,  2), // projection 2
+  ];
+}
+const HISTORY_KEY = addMonths(BASE_KEY, -1);
+let MONTHS_KEYS = getMonthKeys();
+
+// Key comparison helpers
+function monthOffset(key) {
+  // Returns how many months key is from BASE_KEY (negative = past, positive = future)
+  const b = parseMonthKey(BASE_KEY);
+  const k = parseMonthKey(key);
+  return (k.year - b.year) * 12 + (k.month - b.month);
+}
+function isHistoryMonth(key) { return monthOffset(key) < 0; }
+function isProjectionMonth(key) { return monthOffset(key) > 0; }
+function isCurrentMonth(key) { return monthOffset(key) === 0; }
+
+// Set initial month label once DOM is ready (main script scope — parseMonthKey available)
+document.addEventListener('DOMContentLoaded', function() {
+  const mk = parseMonthKey(BASE_KEY);
+  const lbl = monthLabel(mk.year, mk.month);
+  const mlEl = document.getElementById('month-lbl');
+  const slEl = document.getElementById('sub-lbl');
+  if (mlEl) mlEl.textContent = lbl;
+  if (slEl) slEl.textContent = lbl;
+});
+
+let STATE  = {};   // { julho: {...data}, agosto: {...data} }
+let CUR    = BASE_KEY; // always open on current month
+let CUR_TAB= 'resumo';
+let _saveTimer = null;
+let _loadGeneration = 0;
+const CELEBRART_EMAIL = 'camilataina30@gmail.com';
+
+function canAccessCelebrart() {
+  return String(window._userEmail || '').trim().toLowerCase() === CELEBRART_EMAIL;
+}
+
+function celebrartItems(data) {
+  return canAccessCelebrart() ? (data.celebrart || []) : [];
+}
+
+function celebrartCash(data) {
+  return canAccessCelebrart() ? (data.caixaCelebrart || 0) : 0;
+}
+
+function prepareUserSession(user) {
+  if (_saveTimer) clearTimeout(_saveTimer);
+  _saveTimer = null;
+  _loadGeneration++;
+  STATE = {};
+  nextId = 1;
+  CUR = BASE_KEY;
+  CUR_TAB = 'resumo';
+  MODAL = null;
+  const modalRoot = document.getElementById('modal-root');
+  if (modalRoot) modalRoot.innerHTML = '';
+  window._userId = user.uid;
+  window._userEmail = String(user.email || '').trim().toLowerCase();
+  const celebrartTab = document.getElementById('celebrart-tab');
+  if (celebrartTab) celebrartTab.style.display = canAccessCelebrart() ? '' : 'none';
+  document.querySelectorAll('.tab').forEach(tab => tab.classList.toggle('active', tab.textContent.includes('Resumo')));
+  ['resumo','camilla','pessoas','celebrart','cartoes','conciliacao','ajuda'].forEach(name => {
+    const pane = document.getElementById('tab-' + name);
+    if (pane) {
+      pane.innerHTML = '';
+      pane.style.display = name === 'resumo' ? '' : 'none';
+    }
+  });
+  const label = document.getElementById('month-lbl');
+  const sub = document.getElementById('sub-lbl');
+  const month = parseMonthKey(BASE_KEY);
+  if (label) label.textContent = monthLabel(month.year, month.month);
+  if (sub) sub.textContent = monthLabel(month.year, month.month);
+  if (typeof setBadge === 'function') setBadge('saving');
+}
+window.prepareUserSession = prepareUserSession;
+window.clearUserSession = function() {
+  if (_saveTimer) clearTimeout(_saveTimer);
+  _saveTimer = null;
+  _loadGeneration++;
+  STATE = {};
+  nextId = 1;
+  MODAL = null;
+  window._userEmail = '';
+  delete window._userId;
+};
+
+
+// Sync parcela numbers forward in projections without overwriting other data
+function syncParcelasFromBase(state, keys) {
+  // For each item in base, advance parcela in projections if item exists (matched by non-parcela name)
+  const base = state[keys[0]];
+  if (!base) return;
+  function advName(name, steps) {
+    const m = name.match(/(\d+)\/(\d+)/);
+    if (!m) return name;
+    const cur = parseInt(m[1]), tot = parseInt(m[2]);
+    const newCur = Math.min(cur + steps, tot);
+    return name.replace(m[0], newCur + '/' + tot);
+  }
+  function syncItems(baseItems, projItems, steps) {
+    if (!projItems) return;
+    baseItems.forEach(bi => {
+      const baseName = bi.name.replace(/(\d+)\/(\d+)/, '');
+      const proj = projItems.find(pi => pi.name.replace(/(\d+)\/(\d+)/, '') === baseName);
+      if (proj) proj.name = advName(bi.name, steps);
+    });
+  }
+  [1, 2].forEach(step => {
+    const proj = state[keys[step]];
+    if (!proj) return;
+    syncItems(base.fixas, proj.fixas, step);
+    syncItems(base.credito, proj.credito, step);
+    syncItems(base.celebrart, proj.celebrart, step);
+    Object.entries(base.pessoas).forEach(([nome, p]) => {
+      if (proj.pessoas[nome]) syncItems(p.items, proj.pessoas[nome].items, step);
+    });
+  });
+}
+async function loadData(requestedUid) {
+  const uid = requestedUid || window._userId;
+  if (!uid || uid !== window._userId) return false;
+  const generation = ++_loadGeneration;
+  STATE = {};
+  setBadge('saving');
+  try {
+    const keys = getMonthKeys();
+    const col = window._db.collection('users').doc(uid).collection('meses');
+
+    // Load all relevant months: history (3), current, and projections (2)
+    const allKeys = [
+      addMonths(BASE_KEY, -3),
+      addMonths(BASE_KEY, -2),
+      addMonths(BASE_KEY, -1),
+      BASE_KEY,
+      addMonths(BASE_KEY,  1),
+      addMonths(BASE_KEY,  2),
+    ];
+    const snaps = await Promise.all(allKeys.map(k => col.doc(k).get()));
+    const metaSnap = await window._db.collection('users').doc(uid)
+      .collection('dados').doc('meta').get();
+
+    // Also check old single-document format for migration
+    const oldSnap = await window._db.collection('users').doc(uid)
+      .collection('dados').doc('controle').get();
+
+    if (generation !== _loadGeneration || uid !== window._userId) return false;
+
+    if (metaSnap.exists) {
+      nextId = (metaSnap.data().__nextId || 1000) + 1;
+    }
+
+    STATE = {};
+    let hasAnyData = false;
+
+    // Load from new per-month documents
+    snaps.forEach((snap, i) => {
+      if (snap.exists) {
+        STATE[allKeys[i]] = snap.data();
+        hasAnyData = true;
+      }
+    });
+
+    // Migrate from old single-document format if needed
+    if (!hasAnyData && oldSnap.exists) {
+      console.log('Migrando dados do formato antigo...');
+      const oldData = oldSnap.data();
+      nextId = (oldData.__nextId || 1000) + 1;
+      // Map old keys to new keys
+      const OLD_MAP = [['julho',0],['agosto',1],['setembro',2]];
+      OLD_MAP.forEach(([oldKey, offset]) => {
+        const data = oldData[oldKey] || oldData[keys[offset]];
+        if (data) {
+          STATE[keys[offset]] = data;
+          hasAnyData = true;
+        }
+      });
+      // Handle _projEdits legacy format
+      keys.forEach((k, step) => {
+        if (STATE[k]?._projEdits) {
+          const saved = STATE[k];
+          const prev = STATE[keys[Math.max(0,step-1)]];
+          if (prev) {
+            const fresh = advanceMonth(prev);
+            fresh.cartoes        = saved.cartoes || fresh.cartoes;
+            fresh.caixaCelebrart = saved.caixaCelebrart || 0;
+            fresh.salario        = saved.salario || fresh.salario;
+            if (saved._pessoasPago) {
+              Object.entries(saved._pessoasPago).forEach(([nome, val]) => {
+                if (fresh.pessoas?.[nome]) fresh.pessoas[nome].pagoPessoa = val;
+              });
+            }
+            STATE[k] = fresh;
+          }
+        }
+      });
+      // Save in new format immediately
+      saveData(true);
+    }
+
+    if (hasAnyData && STATE[BASE_KEY]) {
+      let migratedInstallments = false;
+      let migratedCategories = false;
+      Object.entries(STATE).forEach(([monthKey, monthData]) => {
+        if (monthData && monthKey !== '__nextId') {
+          migratedInstallments = canonicalizeInstallments(monthData, monthKey) || migratedInstallments;
+          migratedCategories = canonicalizeExpenseCategories(monthData) || migratedCategories;
+        }
+      });
+      // Migrate: add debito array to months that don't have it
+      Object.keys(STATE).filter(k => k !== '__nextId').forEach(k => {
+        if (STATE[k] && !Array.isArray(STATE[k].debito)) STATE[k].debito = [];
+      });
+      // Migrate old single-salario to two-quinzena format
+      Object.keys(STATE).filter(k => k !== '__nextId').forEach(k => {
+        const ms = STATE[k];
+        if (ms && ms.salario !== undefined && ms.salario1 === undefined) {
+          ms.salario1 = ms.salario; // treat existing salario as 1st quinzena
+          ms.salario2 = 0;
+        }
+      });
+      // Generate any missing projection months
+      ensureProjections();
+      repairCurrentForecasts();
+      if (migratedInstallments || migratedCategories) saveData(true);
+
+      // If BASE_KEY month was previously a projection (no _monthStarted flag),
+      // reset pagoPessoa to 0 — month just started, no payments received yet.
+      // Once user opens the app on the real month, we set _monthStarted = true.
+      if (STATE[BASE_KEY] && !STATE[BASE_KEY]._monthStarted) {
+        Object.keys(STATE[BASE_KEY].pessoas || {}).forEach(nome => {
+          STATE[BASE_KEY].pessoas[nome].pagoPessoa = 0;
+        });
+        STATE[BASE_KEY]._monthStarted = true;
+        saveData(); // persist the flag and zeroed payments
+      }
+      console.log('Dados carregados:', keys.map(k => k + ':' + (STATE[k] ? 'OK' : 'vazio')).join(', '));
+    } else if (!hasAnyData) {
+      // First time — create default data
+      console.log('Primeiro acesso — criando dados iniciais');
+      const current = buildEmptyData();
+      const m1 = advanceMonth(current);
+      const m2 = advanceMonth(m1);
+      STATE[BASE_KEY] = current;
+      STATE[addMonths(BASE_KEY, 1)] = m1;
+      STATE[addMonths(BASE_KEY, 2)] = m2;
+      saveData(true);
+    }
+  } catch(e) {
+    if (generation !== _loadGeneration || uid !== window._userId) return false;
+    console.error('Erro ao carregar dados:', e);
+    // Don't wipe STATE — show error and use whatever data we have
+    setBadge('err');
+    alert('Erro ao carregar dados do Firebase: ' + e.message + '\nVerifique a conexão e recarregue.');
+    return false;
+  }
+  if (generation !== _loadGeneration || uid !== window._userId) return false;
+  render();
+  if (typeof scheduleVencNotifs === 'function') scheduleVencNotifs();
+  return true;
+}
+
+
+
+// Create future months if they don't exist yet (only called on first visit)
+function ensureFutureMonth(key) {
+  if (STATE[key]) return; // already exists — never overwrite
+  // Find most recent previous month with data to advance from
+  const prevKey = addMonths(key, -1);
+  const source  = STATE[prevKey] || STATE[BASE_KEY];
+  if (!source) return;
+  STATE[key] = advanceMonth(source);
+  saveData(); // persist immediately
+}
+
+// When a NEW parcelated item is added, propagate it to future months
+function propagateNewItem(item, section, pessoa, previousItem) {
+  const futureMos = Object.keys(STATE)
+    .filter(k => monthOffset(k) > monthOffset(CUR))
+    .sort((a,b) => monthOffset(a) - monthOffset(b));
+  const installment = installmentOf(item);
+  const cur = installment ? installment.current : null;
+  const tot = installment ? installment.total : null;
+  const seriesId = item._seriesId || item.id;
+  const candidates = [item, previousItem].filter(Boolean);
+  const matchesLegacy = candidate => !candidate._seriesId && candidates.some(source =>
+    (candidate.name||'').replace(/(\d+)\/(\d+)/, '').trim().toLowerCase() ===
+      (source.name||'').replace(/(\d+)\/(\d+)/, '').trim().toLowerCase() &&
+    candidate.cartao === source.cartao && Number(candidate.val) === Number(source.val)
+  );
+  let changed = false;
+
+  if (section !== 'fixa' && !installment) {
+    futureMos.forEach(fk => {
+      const month = STATE[fk];
+      if (!month) return;
+      const arr = section === 'credito' ? month.credito
+        : section === 'debito' ? (month.debito || [])
+        : section === 'celebrart' ? month.celebrart
+        : section === 'pessoa' && pessoa ? month.pessoas[pessoa]?.items
+        : null;
+      if (!arr) return;
+      const before = arr.length;
+      for (let index = arr.length - 1; index >= 0; index--) {
+        if (arr[index]._seriesId === seriesId || matchesLegacy(arr[index])) arr.splice(index, 1);
+      }
+      if (arr.length !== before) changed = true;
+    });
+    return changed;
+  }
+
+  futureMos.forEach(fk => {
+    if (!STATE[fk]) return;
+    const stepsAhead = monthOffset(fk) - monthOffset(CUR);
+    const newCur = cur === null ? null : cur + stepsAhead;
+    const propagated = {
+      ...item,
+      id: uid(),
+      name: cur === null ? item.name : installmentLabel(item.name, newCur, tot),
+      parcelaAtual: newCur,
+      parcelaTotal: tot,
+      mesInicio: item.mesInicio || (cur === null ? null : CUR),
+      pago: false,
+      _auto: true,
+      _seriesId: seriesId
+    };
+    const d = STATE[fk];
+    const arr = section === 'fixa' ? d.fixas
+      : section === 'credito' ? d.credito
+      : section === 'debito' ? (d.debito || (d.debito = []))
+      : section === 'celebrart' ? d.celebrart
+      : section === 'pessoa' && pessoa
+        ? ((d.pessoas[pessoa] || (d.pessoas[pessoa] = {pagoPessoa:0,items:[]})).items)
+        : null;
+    if (!arr) return;
+    const existing = arr.find(i => i._seriesId === propagated._seriesId ||
+      matchesLegacy(i));
+    if (existing) {
+      const needsSeriesId = !existing._seriesId;
+      existing._seriesId = propagated._seriesId;
+      if (newCur !== null && newCur > tot) {
+        arr.splice(arr.indexOf(existing), 1);
+        changed = true;
+      } else {
+        if (existing.name !== propagated.name ||
+            Number(existing.val) !== Number(propagated.val) ||
+            existing.cartao !== propagated.cartao ||
+            existing.nota !== propagated.nota ||
+            existing.categoria !== propagated.categoria ||
+            existing.parcelaAtual !== propagated.parcelaAtual ||
+            existing.parcelaTotal !== propagated.parcelaTotal ||
+            existing.mesInicio !== propagated.mesInicio ||
+            needsSeriesId) changed = true;
+        Object.assign(existing, {
+          name:propagated.name,
+          val:propagated.val,
+          cartao:propagated.cartao,
+          nota:propagated.nota,
+          categoria:propagated.categoria,
+          parcelaAtual:propagated.parcelaAtual,
+          parcelaTotal:propagated.parcelaTotal,
+          mesInicio:propagated.mesInicio
+        });
+      }
+      return;
+    }
+    if (newCur !== null && newCur > tot) return;
+    arr.push(propagated);
+    changed = true;
+  });
+  return changed;
+}
+
+function repairCurrentForecasts() {
+  const current = STATE[BASE_KEY];
+  if (!current) return;
+  let changed = false;
+  const groups = [
+    ['fixa', current.fixas || []],
+    ['credito', current.credito || []],
+    ['debito', current.debito || []],
+    ...(canAccessCelebrart() ? [['celebrart', current.celebrart || []]] : []),
+  ];
+  groups.forEach(([section, items]) => items.forEach(item => {
+    if (!item._userAdded) return;
+    item._seriesId = item._seriesId || item.id;
+    changed = propagateNewItem(item, section, null) || changed;
+  }));
+  Object.entries(current.pessoas || {}).forEach(([name, pessoa]) => {
+    (pessoa.items || []).forEach(item => {
+      if (!item._userAdded) return;
+      item._seriesId = item._seriesId || item.id;
+      changed = propagateNewItem(item, 'pessoa', name) || changed;
+    });
+  });
+  if (changed) saveData(true);
+}
+
+
+function saveData(immediate) {
+  if (!window._db || !window._userId) {
+    console.warn('saveData: DB not ready yet, skipping');
+    return;
+  }
+  const userId = window._userId;
+  const generation = _loadGeneration;
+  setBadge('saving');
+  if (_saveTimer) clearTimeout(_saveTimer);
+  const delay = immediate ? 0 : 800;
+  _saveTimer = setTimeout(async () => {
+    try {
+      if (userId !== window._userId || generation !== _loadGeneration) return;
+      const col = window._db.collection('users').doc(userId).collection('meses');
+      const keys = getMonthKeys();
+      // Save every month that has real data (history, current, and projections)
+      // Projections are saved so user edits persist across sessions
+      const keysToSave = Object.keys(STATE).filter(k =>
+        k !== '__nextId' &&
+        STATE[k] &&
+        !STATE[k]._isHistoryPlaceholder
+      );
+      const saves = keysToSave.map(async k => col.doc(k).set(STATE[k]));
+      // Save metadata (nextId) separately
+      await window._db.collection('users').doc(userId)
+        .collection('dados').doc('meta').set({ __nextId: nextId });
+      await Promise.all(saves);
+      setBadge('saved');
+      console.log('Salvo:', keysToSave);
+    } catch(e) {
+      setBadge('err');
+      console.error('Erro ao salvar:', e);
+      alert('Erro ao salvar: ' + e.message);
+    }
+  }, delay);
+}
+
+function setBadge(s) {
+  const b = document.getElementById('sync-badge');
+  if (s === 'saving') { b.textContent = '↑ Salvando…'; b.className = 'sync-badge saving'; }
+  else if (s === 'saved') { b.textContent = '✓ Salvo'; b.className = 'sync-badge'; }
+  else { b.textContent = '⚠ Erro ao salvar'; b.className = 'sync-badge saving'; }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// HELPERS
+// ─────────────────────────────────────────────────────────────────────────────
+const fmt = v => 'R$\u00a0' + Math.abs(v).toFixed(2).replace('.',',').replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+const D = () => STATE[CUR];
+const sum = (arr, paid) => arr.reduce((s,i) => (paid ? i.pago : true) ? s+i.val : s, 0);
+const sumUnpaid = arr => arr.reduce((s,i) => i.pago ? s : s+i.val, 0);
+// Only count items that belong to a real cartao (excludes "a combinar", "mamãe", etc.)
+const sumCartao = (arr, paid) => arr.reduce((s,i) => {
+  if (!cartaoKey(i.cartao)) return s; // not a real cartao — skip
+  return (paid ? i.pago : true) ? s+i.val : s;
+}, 0);
+
+function cartaoKey(c) {
+  const cl = (c||'').toLowerCase();
+  if (cl.includes('nubank'))        return 'Nubank';
+  if (cl.includes('santander'))     return 'Santander';
+  if (cl.includes('mercado pago') || cl.includes('mercado pago')) return 'Mercado Pago';
+  if (cl.includes('picpay'))        return 'PicPay';
+  if (cl.includes('renner'))        return 'Renner';
+  if (cl.includes('riachuelo'))     return 'Riachuelo';
+  if (cl.includes('will'))          return 'Will Bank';
+  if (cl.includes('cea'))           return 'CEA';
+  return null;
+}
+
+function calcFaturas(d) {
+  const t = {};
+  Object.keys(d.cartoes).forEach(k => t[k] = 0);
+  const add = arr => arr.forEach(i => {
+    const k = cartaoKey(i.cartao);
+    if (k && t[k] !== undefined) t[k] += i.val;
+  });
+  add(d.fixas); add(d.credito); add(celebrartItems(d));
+  Object.values(d.pessoas).forEach(p => add(p.items));
+  return t;
+}
+
+// Calculates total committed limit per cartao:
+// = fatura atual + all future installments not yet billed
+// This is how real credit card apps calculate available limit
+function calcLimiteComprometido(d) {
+  const fat = calcFaturas(d); // current month fatura
+  const comp = {};
+  Object.keys(d.cartoes).forEach(k => comp[k] = fat[k] || 0);
+
+  // Add future installments from all parcelated items
+  function addFutureParcelas(arr) {
+    arr.forEach(i => {
+      const k = cartaoKey(i.cartao);
+      if (!k || comp[k] === undefined) return;
+      const installment = installmentOf(i);
+      if (!installment) return; // à vista or recurring — no future commitment
+      const remaining = installment.total - installment.current;
+      if (remaining > 0) comp[k] += i.val * remaining;
+    });
+  }
+
+  addFutureParcelas(d.fixas);
+  addFutureParcelas(d.credito);
+  addFutureParcelas(celebrartItems(d));
+  Object.values(d.pessoas).forEach(p => addFutureParcelas(p.items));
+  return comp;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// NAVIGATION
+// ─────────────────────────────────────────────────────────────────────────────
+function chMonth(dir) {
+  const newKey = addMonths(CUR, dir);
+  // Allow going back to any past month that has saved data
+  // If going back into history, ensure the month has data (or is reachable)
+  // Don't go further back than 12 months
+  if (monthOffset(newKey) < -12) return;
+
+  CUR = newKey;
+  // Create the month if visiting for the first time
+  if (!isHistoryMonth(CUR)) ensureFutureMonth(CUR);
+
+  // Ensure history months have data (load from Firebase if needed)
+  if (isHistoryMonth(CUR) && !STATE[CUR]) {
+    // Try to load from Firebase
+    loadHistoryMonth(CUR);
+  }
+
+  const { year, month } = parseMonthKey(CUR);
+  const isHist = isHistoryMonth(CUR);
+  const isProj = isProjectionMonth(CUR);
+  const prefix = isHist ? '🔒 ' : '';
+  document.getElementById('month-lbl').textContent = prefix + monthLabel(year, month);
+  document.getElementById('sub-lbl').textContent   = monthLabel(year, month) + (isHist ? ' — histórico' : '');
+  render();
+}
+
+// Load a specific history month from Firebase on demand
+async function loadHistoryMonth(key) {
+  if (!window._db || !window._userId) return;
+  try {
+    const snap = await window._db.collection('users').doc(window._userId)
+      .collection('meses').doc(key).get();
+    if (snap.exists) {
+      STATE[key] = snap.data();
+      if (CUR === key) render(); // re-render if still on this month
+    }
+  } catch(e) {
+    console.error('Erro ao carregar histórico', key, e);
+  }
+}
+
+function ensureProjections() {
+  ensureFutureMonth(addMonths(BASE_KEY, 1));
+  ensureFutureMonth(addMonths(BASE_KEY, 2));
+}
+
+function setTab(name, el) {
+  if (name === 'celebrart' && !canAccessCelebrart()) return;
+  CUR_TAB = name;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  ['resumo','camilla','pessoas','celebrart','cartoes','conciliacao','ajuda'].forEach(t =>
+    document.getElementById('tab-'+t).style.display = t === name ? '' : 'none'
+  );
+  render();
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// MUTATIONS
+// ─────────────────────────────────────────────────────────────────────────────
+function togglePaid(type, id, pessoa) {
+  if (isHistoryMonth(CUR)) return; // read-only history
+  if (type === 'celebrart' && !canAccessCelebrart()) return;
+  const d = D();
+  const arr = type==='fixa' ? d.fixas
+            : type==='credito' ? d.credito
+            : type==='debito' ? (d.debito||[])
+            : type==='celebrart' ? d.celebrart
+            : d.pessoas[pessoa]?.items;
+  if (!arr) return;
+  const item = arr.find(i => String(i.id) === String(id));
+  if (item) item.pago = !item.pago;
+  saveData(); render();
+}
+
+function deleteItem(type, id, pessoa) {
+  if (isHistoryMonth(CUR)) return; // read-only history
+  if (type === 'celebrart' && !canAccessCelebrart()) return;
+  const d = D();
+  const match = i => String(i.id) !== String(id);
+
+  // Find the item before deleting so we can track its name
+  let deletedItem = null;
+  if      (type==='fixa')      deletedItem = d.fixas.find(i=>String(i.id)===String(id));
+  else if (type==='credito')   deletedItem = d.credito.find(i=>String(i.id)===String(id));
+  else if (type==='celebrart') deletedItem = d.celebrart.find(i=>String(i.id)===String(id));
+  else if (type==='pessoa'&&pessoa) deletedItem = d.pessoas[pessoa]?.items.find(i=>String(i.id)===String(id));
+
+  if      (type==='fixa')      d.fixas       = d.fixas.filter(match);
+  else if (type==='credito')   d.credito     = d.credito.filter(match);
+  else if (type==='debito')    d.debito      = (d.debito||[]).filter(match);
+  else if (type==='celebrart') d.celebrart   = d.celebrart.filter(match);
+  else if (type==='pessoa'&&pessoa) d.pessoas[pessoa].items = d.pessoas[pessoa].items.filter(match);
+
+  // Remove the recurring/parcelled entry from every already-created future month.
+  if (deletedItem) {
+    const bn = (deletedItem.name||'').replace(/\d+\/\d+/,'X/Y');
+    const seriesId = deletedItem._seriesId || deletedItem.id;
+    Object.keys(STATE).filter(fk => monthOffset(fk) > monthOffset(CUR)).forEach(fk => {
+      const fd = STATE[fk];
+      if (!fd) return;
+      const fmatch = i => i._seriesId
+        ? i._seriesId !== seriesId
+        : (i.name||'').replace(/\d+\/\d+/,'X/Y') !== bn;
+      if      (type==='fixa')      fd.fixas       = fd.fixas.filter(fmatch);
+      else if (type==='credito')   fd.credito     = fd.credito.filter(fmatch);
+      else if (type==='debito')    fd.debito      = (fd.debito||[]).filter(fmatch);
+      else if (type==='celebrart') fd.celebrart   = fd.celebrart.filter(fmatch);
+      else if (type==='pessoa'&&pessoa && fd.pessoas[pessoa])
+        fd.pessoas[pessoa].items = fd.pessoas[pessoa].items.filter(fmatch);
+    });
+  }
+  saveData(); render();
+}
+
+function deletePessoa(nome) {
+  delete D().pessoas[nome];
+  Object.keys(STATE).filter(fk => monthOffset(fk) > monthOffset(CUR)).forEach(fk => {
+    if (STATE[fk]) delete STATE[fk].pessoas[nome];
+  });
+  saveData(); render();
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// MODALS
+// ─────────────────────────────────────────────────────────────────────────────
+let MODAL = null;
+
+function openModal(cfg) {
+  if ((cfg.section === 'celebrart' || cfg.type === 'caixaCelebrart') && !canAccessCelebrart()) return;
+  if (isHistoryMonth(CUR)) {
+    alert('Mês de histórico — somente leitura. Não é possível editar dados de meses anteriores.');
+    return;
+  }
+  MODAL = cfg;
+  const root = document.getElementById('modal-root');
+
+  let fields = '';
+  if (cfg.type === 'item') {
+    const it = cfg.item || {};
+    const installment = installmentOf(it);
+    const selectedCategory = EXPENSE_CATEGORIES.includes(it.categoria) ? it.categoria : 'Outros';
+    const categoryField = ['fixa','credito','debito'].includes(cfg.section)
+      ? `<div class="form-row"><label>Categoria</label>
+          <select id="m-categoria">
+            ${EXPENSE_CATEGORIES.map(categoria => `<option value="${categoria}" ${categoria === selectedCategory ? 'selected' : ''}>${categoria}</option>`).join('')}
+          </select>
+          <span style="font-size:.72rem;color:var(--text3);margin-top:2px;display:block">Use a mesma categoria para comparar seus gastos no gráfico.</span>
+        </div>`
+      : '';
+    fields = `
+      <div class="form-row"><label>Descrição</label>
+        <input id="m-name" value="${installmentBaseName(it.name)}" placeholder="Ex: Farmácia ou Compra na loja">
+        <span style="font-size:.72rem;color:var(--text3);margin-top:2px;display:block">Parcelas são registradas nos campos abaixo e projetadas automaticamente.</span></div>
+      <div class="form-row"><label>Valor (R$)</label>
+        <input id="m-val" type="number" step="0.01" value="${it.val||''}" placeholder="0,00"></div>
+      ${categoryField}
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div class="form-row"><label>Parcela atual</label>
+          <input id="m-parcela-atual" type="number" min="1" step="1" value="${installment?.current || ''}" placeholder="1"></div>
+        <div class="form-row"><label>Total de parcelas</label>
+          <input id="m-parcela-total" type="number" min="1" step="1" value="${installment?.total || ''}" placeholder="Ex: 6"></div>
+      </div>
+      <div class="form-row"><label>Mês de início</label>
+        <input id="m-mes-inicio" type="month" value="${monthInputValue(it.mesInicio || CUR)}">
+        <span style="font-size:.72rem;color:var(--text3);margin-top:2px;display:block">Informe o mês da primeira parcela; o mês selecionado deve corresponder à parcela atual.</span></div>
+      <div class="form-row"><label>${cfg.section==='debito'?'Tipo (Pix, Débito, Dinheiro)':'Cartão / vencimento'}</label>
+        <input id="m-cartao" value="${it.cartao||''}" placeholder="${cfg.section==='debito'?'Ex: Pix, Débito, Dinheiro':'Ex: Nubank dia 16'}"></div>
+
+      <div class="form-row"><label>Observação (opcional)</label>
+        <input id="m-nota" value="${it.nota||''}" placeholder="Detalhe extra"></div>`;
+  } else if (cfg.type === 'pessoa') {
+    fields = `<div class="form-row"><label>Nome da pessoa</label>
+      <input id="m-pname" value="${cfg.nome||''}" placeholder="Ex: Maria"></div>`;
+  } else if (cfg.type === 'pagpessoa') {
+    const totalPago2 = cfg.atual || 0;
+    fields = `<div class="form-row">
+      <label>Valor recebido agora de <strong>${cfg.nome}</strong> (R$)</label>
+      <input id="m-pgval" type="number" step="0.01" placeholder="0,00" value="">
+      <span style="font-size:.72rem;color:var(--text3);margin-top:2px;display:block">
+        Já recebido: ${fmt(totalPago2)} — este valor será somado ao total. Digite 0 para zerar.</span></div>`;
+  } else if (cfg.type === 'cartao') {
+    const c = cfg.cartaoData || {};
+    fields = `
+      <div class="form-row"><label>Nome do cartão</label>
+        <input id="m-cname" value="${cfg.nome||''}" placeholder="Ex: Nubank"></div>
+      <div class="form-row"><label>Limite total (R$)</label>
+        <input id="m-clim" type="number" step="0.01" value="${c.limite||''}" placeholder="5000"></div>
+      <div class="form-row"><label>Dia de vencimento</label>
+        <input id="m-cdia" type="number" value="${CARTAO_DIA[cfg.nome]||''}" placeholder="16"></div>
+      <div class="form-row"><label>Fatura real do banco (R$)</label>
+        <input id="m-fatura-real" type="number" step="0.01" value="${c.faturaReal||''}" placeholder="Consulte o app do banco">
+        <span style="font-size:.72rem;color:var(--text3);margin-top:2px;display:block">Preencha com o valor exato do app do banco para usar na conciliação</span></div>`;
+  } else if (cfg.type === 'pagfatura') {
+    const d2 = D();
+    const fat2 = calcFaturas(d2);
+    const fCalcM = fat2[cfg.nome]||0;
+    const c2 = d2.cartoes[cfg.nome]||{};
+    const fRealM = c2.faturaReal||0;
+    const fTotal = fRealM>0?fRealM:fCalcM;
+    const jaPago = c2.pagoParcial||0;
+    const falta = Math.max(0, fTotal - jaPago);
+    fields = `
+      <div style="background:var(--surface2);border-radius:8px;padding:.75rem;margin-bottom:.875rem">
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;text-align:center">
+          <div><div style="font-size:.68rem;color:var(--text3);margin-bottom:3px">Fatura total</div>
+            <div style="font-size:1rem;font-weight:700;color:var(--red)">${fmt(fTotal)}</div></div>
+          <div><div style="font-size:.68rem;color:var(--text3);margin-bottom:3px">Já pago</div>
+            <div style="font-size:1rem;font-weight:700;color:var(--green)">${fmt(jaPago)}</div></div>
+          <div><div style="font-size:.68rem;color:var(--text3);margin-bottom:3px">Falta</div>
+            <div style="font-size:1rem;font-weight:700;color:${falta<=0?'var(--green)':'var(--amber)'}">
+              ${falta<=0?'Quitado':fmt(falta)}</div></div>
+        </div>
+      </div>
+      <div class="form-row"><label>Valor pago agora (R$)</label>
+        <input id="m-pago-agora" type="number" step="0.01" placeholder="0,00">
+        <span style="font-size:.72rem;color:var(--text3);margin-top:2px;display:block">
+          Acumula com pagamentos anteriores. Para zerar, salve com 0.</span></div>
+      <div style="display:flex;align-items:center;gap:8px;margin-top:.25rem">
+        <input type="checkbox" id="m-pago-total" style="width:18px;height:18px;flex-shrink:0">
+        <label for="m-pago-total" style="font-size:.85rem;font-weight:500;cursor:pointer">
+          Marcar fatura como totalmente paga</label></div>`;
+  } else if (cfg.type === 'caixaCelebrart') {
+    fields = `<div class="form-row"><label>Caixa Celebr'art (R$)</label>
+      <input id="m-caixa" type="number" step="0.01" value="${D().caixaCelebrart||0}" placeholder="0,00"></div>`;
+  } else if (cfg.type === 'salario') {
+    const d2 = D();
+    fields = `
+      <div class="form-row">
+        <label>1ª quinzena (R$)</label>
+        <input id="m-sal1" type="number" step="0.01"
+          value="${d2.salario1||''}" placeholder="ex: 1.060,85">
+        <span style="font-size:.72rem;color:var(--text3);margin-top:2px;display:block">
+          Valor recebido no meio do mês (dia ~15)</span>
+      </div>
+      <div class="form-row">
+        <label>2ª quinzena (R$) <span style="font-weight:400;color:var(--text3)">(opcional)</span></label>
+        <input id="m-sal2" type="number" step="0.01"
+          value="${d2.salario2||''}" placeholder="ex: 1.060,86">
+        <span style="font-size:.72rem;color:var(--text3);margin-top:2px;display:block">
+          Valor recebido no fim do mês (dia ~30). Deixe em branco se ainda não recebeu.</span>
+      </div>
+      <div style="background:var(--purple-l);border-radius:8px;padding:8px 12px;font-size:.82rem;color:var(--purple);font-weight:600">
+        Total: ${fmt((d2.salario1||0)+(d2.salario2||0))}
+      </div>`;
+  }
+
+  const title = cfg.editing ? 'Editar lançamento'
+    : cfg.type==='pessoa' ? 'Nova pessoa'
+    : cfg.type==='cartao' ? (cfg.editing?'Editar cartão':'Novo cartão')
+    : cfg.type==='pagfatura' ? 'Pagar fatura'
+    : cfg.type==='pagpessoa' ? 'Registrar pagamento recebido'
+    : cfg.type==='salario' ? 'Editar salário (quinzenas)'
+    : cfg.type==='caixaCelebrart' ? "Editar caixa Celebr'art"
+    : 'Novo lançamento';
+
+  const showDelete = cfg.editing && cfg.type === 'item';
+
+  root.innerHTML = `<div class="modal-overlay" onclick="if(event.target===this)closeModal()">
+    <div class="modal">
+      <h3>${title}</h3>
+      ${fields}
+      <div class="modal-btns">
+        ${showDelete ? `<button class="btn-delete" onclick="confirmDelete()">🗑 Excluir</button>` : ''}
+        <button class="btn-cancel" onclick="closeModal()">Cancelar</button>
+        <button class="btn-save" onclick="saveModal()">Salvar</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function closeModal() {
+  MODAL = null;
+  document.getElementById('modal-root').innerHTML = '';
+}
+
+function confirmDelete() {
+  if (!MODAL) return;
+  deleteItem(MODAL.section, MODAL.item.id, MODAL.pessoa || '');
+  closeModal();
+}
+
+function saveModal() {
+  if (!MODAL) return;
+  if ((MODAL.section === 'celebrart' || MODAL.type === 'caixaCelebrart') && !canAccessCelebrart()) {
+    closeModal();
+    return;
+  }
+  const d = D();
+  const m = MODAL;
+
+  if (m.type === 'item') {
+    const name   = installmentBaseName(document.getElementById('m-name').value);
+    const val    = parseFloat(document.getElementById('m-val').value);
+    const cartao = (document.getElementById('m-cartao').value||'').trim();
+    const nota   = (document.getElementById('m-nota').value||'').trim();
+    const categorySelect = document.getElementById('m-categoria');
+    const categoria = categorySelect ? categorySelect.value : '';
+    const currentText = document.getElementById('m-parcela-atual').value;
+    const totalText = document.getElementById('m-parcela-total').value;
+    const startMonthInput = document.getElementById('m-mes-inicio').value;
+    const startMonth = monthKeyFromInput(startMonthInput);
+    const hasInstallment = currentText !== '' || totalText !== '';
+    const parcelaAtual = currentText === '' ? null : Number(currentText);
+    const parcelaTotal = totalText === '' ? null : Number(totalText);
+    if (!name || !Number.isFinite(val) || val <= 0) {
+      alert('Informe uma descrição e um valor maior que zero.');
+      return;
+    }
+    if (categorySelect && !EXPENSE_CATEGORIES.includes(categoria)) {
+      alert('Selecione uma categoria válida.');
+      return;
+    }
+    if (hasInstallment && (!Number.isInteger(parcelaAtual) || !Number.isInteger(parcelaTotal) ||
+        parcelaAtual < 1 || parcelaTotal < parcelaAtual)) {
+      alert('Informe a parcela atual e o total de parcelas. A parcela atual deve estar entre 1 e o total.');
+      return;
+    }
+    if (hasInstallment && (!startMonth ||
+        monthOffset(CUR) - monthOffset(startMonth) !== parcelaAtual - 1)) {
+      alert('O mês selecionado deve corresponder à parcela atual. Ajuste o mês de início ou a parcela.');
+      return;
+    }
+    if (m.editing) {
+      const arr = m.section==='fixa' ? d.fixas
+                : m.section==='credito' ? d.credito
+                : m.section==='debito' ? (d.debito||[])
+                : m.section==='celebrart' ? d.celebrart
+                : d.pessoas[m.pessoa]?.items;
+      const item = arr?.find(i => String(i.id) === String(m.item.id));
+      if (item) {
+        const previousItem = {...item};
+        Object.assign(item, {
+          name: hasInstallment ? installmentLabel(name, parcelaAtual, parcelaTotal) : name,
+          val, cartao, nota,
+          parcelaAtual: hasInstallment ? parcelaAtual : null,
+          parcelaTotal: hasInstallment ? parcelaTotal : null,
+          mesInicio: hasInstallment ? startMonth : null,
+          _seriesId: item._seriesId || item.id,
+          _userAdded: true
+        });
+        if (categorySelect) item.categoria = categoria;
+        propagateNewItem(item, m.section, m.pessoa||null, previousItem);
+      }
+    } else {
+      const ni = mkItem(
+        hasInstallment ? installmentLabel(name, parcelaAtual, parcelaTotal) : name,
+        val, cartao, nota, hasInstallment ? parcelaAtual : null,
+        hasInstallment ? parcelaTotal : null, hasInstallment ? startMonth : null
+      );
+      if (categorySelect) ni.categoria = categoria;
+      ni._seriesId = ni.id;
+      ni._userAdded = true; // mark as manually added
+      if      (m.section==='fixa')      d.fixas.push(ni);
+      else if (m.section==='credito')   d.credito.push(ni);
+      else if (m.section==='debito')    { if(!d.debito) d.debito=[]; d.debito.push(ni); }
+      else if (m.section==='celebrart') d.celebrart.push(ni);
+      else if (m.section==='pessoa' && m.pessoa) {
+        if (!d.pessoas[m.pessoa]) d.pessoas[m.pessoa] = {pagoPessoa:0,items:[]};
+        d.pessoas[m.pessoa].items.push(ni);
+      }
+      // Propagate parcelated items to future months automatically
+      propagateNewItem(ni, m.section, m.pessoa||null);
+    }
+  } else if (m.type === 'pessoa') {
+    const nome = (document.getElementById('m-pname').value||'').trim();
+    if (nome && !d.pessoas[nome]) d.pessoas[nome] = {pagoPessoa:0,items:[]};
+  } else if (m.type === 'pagpessoa') {
+    const val = parseFloat(document.getElementById('m-pgval').value) || 0;
+    if (d.pessoas[m.nome]) {
+      const current = d.pessoas[m.nome].pagoPessoa || 0;
+      if (val === 0) {
+        // Zero = reset total to zero
+        d.pessoas[m.nome].pagoPessoa = 0;
+      } else {
+        // Accumulate — add to existing
+        d.pessoas[m.nome].pagoPessoa = current + val;
+      }
+    }
+  } else if (m.type === 'cartao') {
+    const nome  = (document.getElementById('m-cname').value||'').trim();
+    const lim   = parseFloat(document.getElementById('m-clim').value) || 0;
+    const dia   = parseInt(document.getElementById('m-cdia').value) || 0;
+    const frVal = parseFloat(document.getElementById('m-fatura-real').value) || 0;
+    if (nome) {
+      // Update limite in ALL months so projections always have the correct limit
+      const keys2 = getMonthKeys();
+      keys2.forEach(k => {
+        if (!STATE[k]) return;
+        if (!STATE[k].cartoes[nome]) STATE[k].cartoes[nome] = {limite:lim,pago:false,faturaReal:0,pagoParcial:0};
+        STATE[k].cartoes[nome].limite = lim;
+      });
+      // Fatura real and dia only apply to current month
+      if (!d.cartoes[nome]) d.cartoes[nome] = {limite:lim,pago:false,faturaReal:0,pagoParcial:0};
+      d.cartoes[nome].limite = lim;
+      d.cartoes[nome].faturaReal = frVal;
+      CARTAO_DIA[nome] = dia;
+    }
+  } else if (m.type === 'pagfatura') {
+    const pagoAgoraEl = document.getElementById('m-pago-agora');
+    const pagoTotalEl = document.getElementById('m-pago-total');
+    const pagoAgora = parseFloat(pagoAgoraEl?.value) || 0;
+    const pagoTotal = pagoTotalEl?.checked || false;
+    const cart = d.cartoes[m.nome];
+    if (!cart) { closeModal(); return; }
+    if (pagoTotal) {
+      // Full payment — mark as fully paid, set pagoParcial to fatura total
+      const fat2 = calcFaturas(d);
+      const fCalcS = fat2[m.nome]||0;
+      const fTotalS = cart.faturaReal>0?cart.faturaReal:fCalcS;
+      cart.pagoParcial = fTotalS;
+      cart.pago = true;
+    } else if (pagoAgora > 0) {
+      cart.pagoParcial = (cart.pagoParcial||0) + pagoAgora;
+      const fat2 = calcFaturas(d);
+      const fCalcS = fat2[m.nome]||0;
+      const fTotalS = cart.faturaReal>0?cart.faturaReal:fCalcS;
+      cart.pago = cart.pagoParcial >= fTotalS - 0.5;
+    } else {
+      // Zero = reset
+      cart.pagoParcial = 0;
+      cart.pago = false;
+    }
+  } else if (m.type === 'caixaCelebrart') {
+    const val = parseFloat(document.getElementById('m-caixa').value) || 0;
+    d.caixaCelebrart = val;
+  } else if (m.type === 'salario') {
+    const v1 = parseFloat(document.getElementById('m-sal1').value) || 0;
+    const v2 = parseFloat(document.getElementById('m-sal2').value) || 0;
+    d.salario1 = v1;
+    d.salario2 = v2;
+    d.salario  = v1 + v2;
+  }
+  saveData(); closeModal(); render();
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// RENDER HELPERS
+// ─────────────────────────────────────────────────────────────────────────────
+const __ITEMS = {};
+function irowHTML(item, type, pessoa) {
+  const p = item.pago;
+  const pStr = pessoa || '';
+  __ITEMS[item.id] = item;
+  const notaBadge = item.nota ? `<span class="irow-meta">(${item.nota})</span>` : '';
+  const categoryBadge = EXPENSE_CATEGORIES.includes(item.categoria)
+    ? `<span class="category-tag">${item.categoria}</span>`
+    : '';
+  return `<div class="irow" draggable="true" ondragstart="onDragStart(event,'${item.id}','${type}','${pStr}')" ondragend="onDragEnd(event)" ondragover="onDragOver(event)" ondrop="onDrop(event,'${item.id}','${type}','${pStr}')">
+    <span style="cursor:grab;color:var(--text3);font-size:.75rem;padding:0 2px">⠿</span>
+    <div class="check ${p?'on':''}" onclick="togglePaid('${type}','${item.id}','${pStr}')">${p?'✓':''}</div>
+    <span class="irow-name ${p?'paid':''}" title="${item.name}">${item.name}${notaBadge}</span>
+    ${categoryBadge}
+    <span class="irow-cartao">${item.cartao}</span>
+    <span class="irow-val ${p?'paid':''}">${fmt(item.val)}</span>
+    <button class="btn-ic" onclick="editItem('${item.id}','${type}','${pStr}')">✎</button>
+    <button class="btn-ic" onclick="deleteWithConfirm('${type}','${item.id}','${pStr}')">✕</button>
+  </div>`;
+}
+
+
+function editCartao(nome) {
+  // Always edit from BASE month's cartao data so limite is consistent
+  const base = STATE[BASE_KEY] || D();
+  const c = base.cartoes[nome] || D().cartoes[nome] || {};
+  openModal({type:'cartao', nome:nome, cartaoData:c});
+}
+
+function deleteCartao(nome) {
+  const d = D();
+  const c = d.cartoes[nome];
+  if (!c) return;
+  // Safety check: only allow delete if fatura is zero and not in use
+  const fat = calcFaturas(d)[nome] || 0;
+  const fReal = c.faturaReal || 0;
+  if (fat > 0 || fReal > 0) {
+    alert('Não é possível excluir: o cartão tem fatura em aberto.');
+    return;
+  }
+  // Custom confirm dialog
+  const _overlay = document.createElement('div');
+  _overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:3000;display:flex;align-items:center;justify-content:center;padding:1rem';
+  _overlay.innerHTML = '<div style="background:var(--surface);border-radius:14px;padding:1.5rem;max-width:340px;width:100%;box-shadow:0 8px 32px rgba(0,0,0,.2)">'
+    + '<div style="font-weight:700;color:var(--text);margin-bottom:.5rem">Excluir cartão</div>'
+    + '<p style="font-size:.85rem;color:var(--text2);margin-bottom:1.25rem">Excluir o cartão <strong>' + nome + '</strong>? Esta ação não pode ser desfeita.</p>'
+    + '<div style="display:flex;gap:8px">'
+    + '<button id="_cc_cancel" style="flex:1;padding:.65rem;border:1.5px solid var(--border);border-radius:8px;cursor:pointer;font-size:.88rem;background:none;color:var(--text2)">Cancelar</button>'
+    + '<button id="_cc_ok" style="flex:1;padding:.65rem;background:var(--red);color:white;border:none;border-radius:8px;cursor:pointer;font-size:.88rem;font-weight:600">Excluir</button>'
+    + '</div></div>';
+  document.body.appendChild(_overlay);
+  document.getElementById('_cc_cancel').onclick = () => document.body.removeChild(_overlay);
+  document.getElementById('_cc_ok').onclick = () => {
+    document.body.removeChild(_overlay);
+    [-3,-2,-1,0,1,2].forEach(offset => {
+      const k = addMonths(BASE_KEY, offset);
+      if (STATE[k] && STATE[k].cartoes) delete STATE[k].cartoes[nome];
+    });
+    saveData(); render();
+  };
+}
+function editItem(id, type, pessoa) {
+  // __ITEMS keys are strings, but id from onclick may vary — try direct then String
+  let item = __ITEMS[id] || __ITEMS[String(id)];
+  // fallback: search all items by id value
+  if (!item) {
+    const d = D();
+    const all = [...d.fixas, ...d.credito, ...d.celebrart,
+      ...Object.values(d.pessoas).flatMap(p=>p.items)];
+    item = all.find(i => String(i.id) === String(id));
+  }
+  if (!item) return;
+  openModal({type:'item', editing:true, section:type, item:item, pessoa:pessoa||''});
+}
+
+function metricsHTML(items) {
+  return `<div class="metrics">${items.map(m =>
+    `<div class="metric"><div class="metric-lbl">${m.label}</div>
+     <div class="metric-val ${m.cls||''}">${m.val}</div></div>`
+  ).join('')}</div>`;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// RENDER TABS
+// ─────────────────────────────────────────────────────────────────────────────
+function render() {
+  if (CUR_TAB === 'celebrart' && !canAccessCelebrart()) {
+    CUR_TAB = 'resumo';
+    const summaryTab = document.querySelector('.tab[onclick*="resumo"]');
+    if (summaryTab) setTab('resumo', summaryTab);
+    return;
+  }
+  if (CUR_TAB === 'ajuda') {
+    renderAjuda();
+    return;
+  }
+  if (!STATE[CUR]) {
+    // Data not loaded yet — show loading message
+    const tabEl = document.getElementById('tab-' + CUR_TAB);
+    if (tabEl) tabEl.innerHTML = '<div class="loading">⏳ Carregando histórico...</div>';
+    return;
+  }
+  if (CUR_TAB==='resumo')    renderResumo();
+  else if (CUR_TAB==='camilla')   renderCamilla();
+  else if (CUR_TAB==='pessoas')   renderPessoas();
+  else if (CUR_TAB==='celebrart') renderCelebrart();
+  else if (CUR_TAB==='cartoes')   renderCartoes();
+  else if (CUR_TAB==='conciliacao') renderConciliacao();
+}
+
+function renderAjuda() {
+  document.getElementById('tab-ajuda').innerHTML = `
+    <div class="section-title">Bem-vindo ao Controle Financeiro</div>
+    <p class="muted" style="margin:0 0 1.2rem">Guia rápido para organizar suas contas com segurança e aproveitar os recursos do aplicativo.</p>
+    <div class="card" style="padding:1.2rem;margin-bottom:1rem">
+      <h3 style="margin:.1rem 0 .7rem">🔐 Sua conta e seus dados</h3>
+      <ul class="help-list">
+        <li>Crie sua conta com seu próprio e-mail e confirme-o pelo link recebido antes de entrar.</li>
+        <li>Os dados financeiros são separados por conta. Não compartilhe sua senha e saia da conta em aparelhos compartilhados.</li>
+        <li>Para recuperar o acesso, use <strong>Esqueci minha senha</strong> na tela de login.</li>
+        <li>Um link de extrato compartilhado pode ser visto por qualquer pessoa que tenha o link. Compartilhe apenas se estiver de acordo com os dados exibidos.</li>
+      </ul>
+    </div>
+    <div class="card" style="padding:1.2rem;margin-bottom:1rem">
+      <h3 style="margin:.1rem 0 .7rem">🧾 Despesas, parcelas e cartões</h3>
+      <ul class="help-list">
+        <li>Cadastre despesas fixas uma vez; elas aparecem nos meses futuros. Excluí-las remove a recorrência dos meses seguintes sem apagar o histórico anterior.</li>
+        <li>Escolha uma categoria ao cadastrar despesas fixas, de cartão ou débito/Pix; o gráfico de setores no Resumo mostra onde seus gastos se concentram.</li>
+        <li>Ao cadastrar uma compra parcelada, informe a quantidade de parcelas e o mês de início. O app projeta as parcelas seguintes e mostra a contagem.</li>
+        <li>Uma compra parcelada termina ao alcançar a última parcela. Ela não é uma despesa fixa.</li>
+        <li>Confira o cartão, vencimento e compras do mês para consultar a fatura projetada. Marcar um item como pago atualiza o acompanhamento do mês.</li>
+        <li>Meses futuros são projeções; o mês atual pode ser editado e o histórico permanece somente para consulta.</li>
+      </ul>
+    </div>
+    <div class="card" style="padding:1.2rem;margin-bottom:1rem">
+      <h3 style="margin:.1rem 0 .7rem">📱 Instalação e funcionamento no celular</h3>
+      <ul class="help-list">
+        <li>Em navegadores compatíveis, use <strong>Instalar app</strong> no topo. No iPhone, abra no Safari, toque em Compartilhar e escolha <strong>Adicionar à Tela de Início</strong>.</li>
+        <li>O aplicativo guarda apenas os arquivos necessários para abrir a interface. Consulte e sincronize seus dados financeiros com conexão à internet.</li>
+        <li>Os lembretes do navegador dependem da permissão e do app estar aberto; notificações push com o site fechado ainda não estão disponíveis.</li>
+      </ul>
+    </div>
+    <div class="card" style="padding:1.2rem">
+      <h3 style="margin:.1rem 0 .7rem">❓ Dúvidas frequentes</h3>
+      <details class="help-faq"><summary>Não recebi o e-mail de confirmação</summary><p>Confira spam/lixo eletrônico e use Reenviar link. Confirme que digitou o endereço corretamente.</p></details>
+      <details class="help-faq"><summary>Esqueci minha senha</summary><p>Na tela de entrada, selecione Esqueci minha senha e solicite o link de redefinição no e-mail cadastrado.</p></details>
+      <details class="help-faq"><summary>Meus dados não apareceram ou estão desatualizados</summary><p>Verifique se entrou com a conta correta e se há conexão. Aguarde a sincronização; os dados de outras contas não são transferidos automaticamente.</p></details>
+      <details class="help-faq"><summary>Posso editar um mês anterior?</summary><p>Meses anteriores são mantidos como histórico para evitar alterações acidentais. Ajustes devem ser feitos no mês atual.</p></details>
+      <details class="help-faq"><summary>Os lembretes aparecem com o app fechado?</summary><p>Não. Os lembretes atuais são do navegador e dependem de o aplicativo estar aberto. Permitir notificações não ativa push em segundo plano.</p></details>
+    </div>`;
+}
+
+function renderResumo() {
+  const d = D();
+  const isHistory = isHistoryMonth(CUR);
+  const isAg      = isProjectionMonth(CUR);
+  const tF = sum(d.fixas), tC = sum(d.credito);
+  const tP = Object.values(d.pessoas).reduce((s,p)=>s+sumCartao(p.items),0);
+  const tCel = sum(celebrartItems(d));
+  const pago = sum(d.fixas,true)+sum(d.credito,true);
+  const saldo = d.salario - tF - tC;
+
+  const el = document.getElementById('tab-resumo');
+  el.innerHTML = `
+  ${(()=>{
+    const keys=getMonthKeys();
+    if(isHistoryMonth(CUR)){const {year,month}=parseMonthKey(CUR);return '<div class="proj-banner" style="background:#f3f4f6;border-color:#d1d5db;color:#6b7280">🔒 <strong>Histórico — '+monthLabel(year,month)+'</strong> — somente leitura.</div>';}
+    if(isProjectionMonth(CUR)){const {year,month}=parseMonthKey(CUR);return '<div class="proj-banner" style="background:var(--blue-l);border-color:#93c5fd;color:var(--blue)">&#x1F4C5; <strong>'+monthLabel(year,month)+'</strong> — despesas fixas e parcelas já carregadas. Adicione novas despesas normalmente.</div>';}
+    return '';
+  })()}
+  ${metricsHTML([
+    {label:'Salário', cls:'purple',
+      val:`<span onclick="openModal({type:'salario'})" style="cursor:pointer;border-bottom:1px dashed var(--purple)" title="Clique para editar">
+        ${fmt(d.salario)}
+        ${(d.salario1>0&&d.salario2>0)?
+          '<span style="font-size:.6rem;display:block;opacity:.8">'+fmt(d.salario1)+' + '+fmt(d.salario2)+'</span>':
+          (d.salario1>0&&!d.salario2)?
+          '<span style="font-size:.6rem;display:block;opacity:.8">Só 1ª quinzena</span>':''
+        }
+      </span>`},
+    {label:'Fixas + crédito',val:fmt(tF+tC),   cls:'red'},
+    {label:'Saldo pessoal', val:fmt(saldo),      cls:saldo<0?'red':'green'},
+    {label:'Total geral',   val:fmt(tF+tC+tP+tCel), cls:'warn'},
+    {label:'Já pago',       val:fmt(pago),       cls:'green'},
+    {label:'A pagar',       val:fmt(sumUnpaid(d.fixas)+sumUnpaid(d.credito)), cls:'red'},
+  ])}
+  <div class="chart-wrap"><canvas id="chart-r" role="img" aria-label="Despesas por tipo">Resumo de despesas por tipo.</canvas></div>
+  <div class="legend-row" id="leg-r"></div>
+  <div class="sec-hd" style="margin-top:1rem"><span class="sec-title">🍩 Gastos por categoria</span></div>
+  <div class="card" style="padding:1rem">
+    <div class="chart-wrap"><canvas id="chart-category" role="img" aria-label="Setorização dos gastos por categoria">Gastos por categoria.</canvas></div>
+    <div class="legend-row" id="leg-category"></div>
+    <div id="category-empty" class="muted" style="display:none;text-align:center;padding:.5rem">Adicione despesas fixas, de cartão ou débito/Pix com uma categoria para ver a distribuição.</div>
+  </div>
+  <div id="venc-list"></div>`;
+
+  setTimeout(() => {
+    // ── Chart ──────────────────────────────────────────────────────────
+    const tD2=sum(d.debito||[]);
+    const labels=['Fixas','Crédito','Déb/Pix','Pessoas'];
+    const vals=[tF,tC,tD2,tP];
+    const colors=['#2a78d6','#e34948','#f59e0b','#eda100'];
+    if (canAccessCelebrart()) {
+      labels.push("Celebr'art");
+      vals.push(tCel);
+      colors.push('#1baf7a');
+    }
+    const leg = document.getElementById('leg-r');
+    if (leg) leg.innerHTML = labels.map((l,i)=>`<span><span class="legend-dot" style="background:${colors[i]}"></span>${l}: ${fmt(vals[i])}</span>`).join('');
+    const cv = document.getElementById('chart-r');
+    if (cv) {
+      if (window._cr) window._cr.destroy();
+      window._cr = new Chart(cv, {
+        type:'bar',
+        data:{labels,datasets:[{data:vals,backgroundColor:colors,borderRadius:4,borderSkipped:false}]},
+        options:{
+          responsive:true,maintainAspectRatio:false,
+          plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' '+fmt(c.raw)}}},
+          scales:{
+            x:{grid:{display:false},ticks:{color:'#9990c0',font:{size:11}}},
+            y:{grid:{color:'#e4e0f5'},ticks:{color:'#9990c0',callback:v=>'R$'+v.toFixed(0)}}
+          }
+        }
+      });
+    }
+
+    const categoryTotals = expenseCategoryTotals(d);
+    const categoryCanvas = document.getElementById('chart-category');
+    const categoryLegend = document.getElementById('leg-category');
+    const categoryEmpty = document.getElementById('category-empty');
+    if (window._categoryChart) {
+      window._categoryChart.destroy();
+      window._categoryChart = null;
+    }
+    if (categoryTotals.length) {
+      const categoryLabels = categoryTotals.map(([category]) => category);
+      const categoryValues = categoryTotals.map(([,value]) => value);
+      const categoryColors = categoryLabels.map((_,index) =>
+        EXPENSE_CATEGORY_COLORS[index % EXPENSE_CATEGORY_COLORS.length]
+      );
+      if (categoryLegend) {
+        categoryLegend.innerHTML = categoryLabels.map((category,index) =>
+          `<span><span class="legend-dot" style="background:${categoryColors[index]}"></span>${category}: ${fmt(categoryValues[index])}</span>`
+        ).join('');
+      }
+      if (categoryEmpty) categoryEmpty.style.display = 'none';
+      if (categoryCanvas) {
+        window._categoryChart = new Chart(categoryCanvas, {
+          type:'doughnut',
+          data:{
+            labels:categoryLabels,
+            datasets:[{
+              data:categoryValues,
+              backgroundColor:categoryColors,
+              borderWidth:2,
+              borderColor:'#fff'
+            }]
+          },
+          options:{
+            responsive:true,
+            maintainAspectRatio:false,
+            plugins:{
+              legend:{display:false},
+              tooltip:{callbacks:{label:context=>` ${context.label}: ${fmt(context.raw)}`}}
+            }
+          }
+        });
+      }
+    } else {
+      if (categoryLegend) categoryLegend.innerHTML = '';
+      if (categoryCanvas) categoryCanvas.style.display = 'none';
+      if (categoryEmpty) categoryEmpty.style.display = 'block';
+    }
+    const vl = document.getElementById('venc-list');
+    if (!vl) return;
+
+    // ── Vencimentos por data ────────────────────────────────────────────
+    const byDia = {};
+    [...d.fixas,...d.credito].forEach(i=>{
+      const mc = (i.cartao||'').match(/dia\s*(\d+)/i);
+      const dia = mc ? +mc[1] : 99;
+      if(!byDia[dia]) byDia[dia]=[];
+      byDia[dia].push(i);
+    });
+
+    function buildItemRow(i, type) {
+      const chk = '<div class="check '+(i.pago?'on':'')+'" onclick="togglePaid(\''+type+'\',\''+i.id+'\',\'\')">'+(i.pago?'&#x2713;':'')+'</div>';
+      return '<div class="irow">'+chk
+        +'<span class="irow-name '+(i.pago?'paid':'')+'">'+i.name+'</span>'
+        +'<span class="irow-cartao">'+i.cartao+'</span>'
+        +'<span class="irow-val '+(i.pago?'paid':'')+'">'+fmt(i.val)+'</span>'
+        +'</div>';
+    }
+
+    const vencHTML = Object.entries(byDia).sort((a,b)=>+a[0]-+b[0]).map(([dia,items])=>{
+      const tot=items.reduce((s,i)=>s+i.val,0);
+      const pg=items.filter(i=>i.pago).reduce((s,i)=>s+i.val,0);
+      const rows = items.map(i=>buildItemRow(i, d.fixas.includes(i)?'fixa':'credito')).join('');
+      // Urgency badge for this due date
+      const now2 = new Date();
+      const diff2 = dia===99 ? 99 : dia - now2.getDate();
+      let urgBadge = '';
+      if (dia !== 99) {
+        if (diff2 < 0)        urgBadge = '<span style="background:#6b7280;color:white;font-size:.62rem;padding:2px 7px;border-radius:10px;margin-left:6px;font-weight:700">VENCEU</span>';
+        else if (diff2 === 0) urgBadge = '<span style="background:#dc2626;color:white;font-size:.62rem;padding:2px 7px;border-radius:10px;margin-left:6px;font-weight:700;animation:pulse 1s infinite">HOJE</span>';
+        else if (diff2 === 1) urgBadge = '<span style="background:#dc2626;color:white;font-size:.62rem;padding:2px 7px;border-radius:10px;margin-left:6px;font-weight:700">AMANHÃ</span>';
+        else if (diff2 <= 3)  urgBadge = '<span style="background:#d97706;color:white;font-size:.62rem;padding:2px 7px;border-radius:10px;margin-left:6px;font-weight:700">'+diff2+'d</span>';
+        else if (diff2 <= 7)  urgBadge = '<span style="background:#9990c0;color:white;font-size:.62rem;padding:2px 7px;border-radius:10px;margin-left:6px">'+diff2+'d</span>';
+      }
+      return '<div class="card">'
+        +'<div class="card-hd"><span class="card-name">'+(dia==99?'Sem data definida':'Dia '+dia)+urgBadge+'</span>'
+        +'<span><span style="font-size:.78rem;color:var(--green);margin-right:8px">'+fmt(pg)+' pago</span>'
+        +'<span class="card-total">'+fmt(tot-pg)+' restante</span></span></div>'
+        +rows+'</div>';
+    }).join('');
+
+    const faturasDoMes = calcFaturas(d);
+    const faturasHTML = Object.keys(d.cartoes || {}).sort((a,b)=>a.localeCompare(b,'pt-BR'))
+      .map(cartao => {
+        const dados = d.cartoes[cartao] || {};
+        const calculada = faturasDoMes[cartao] || 0;
+        const total = dados.faturaReal > 0 ? dados.faturaReal : calculada;
+        if (total <= 0) return '';
+        const pago = dados.pago ? total : Math.min(total, dados.pagoParcial || 0);
+        const falta = Math.max(0, total - pago);
+        const dia = CARTAO_DIA[cartao];
+        return '<div class="irow">'
+          + '<span class="irow-name">' + cartao + (dia ? ' · vence dia ' + dia : '') + '</span>'
+          + '<span class="irow-meta">' + (dados.faturaReal > 0 ? 'Fatura informada' : 'Fatura calculada') + '</span>'
+          + '<span class="irow-val">' + fmt(total) + '</span>'
+          + '<span class="irow-meta" style="color:' + (falta > 0 ? 'var(--amber)' : 'var(--green)') + '">'
+          + (falta > 0 ? 'Falta ' + fmt(falta) : 'Paga') + '</span>'
+          + '</div>';
+      }).join('');
+    const painelFaturas = faturasHTML
+      ? '<div class="card"><div class="card-hd"><span class="card-name">💳 Faturas do mês por cartão</span></div>'
+        + faturasHTML + '</div>'
+      : '';
+
+    // ── Acertos com pessoas ─────────────────────────────────────────────
+    // euDevo: fixas/credito items with non-real-cartao value (e.g. "Kayque", "Mamãe")
+    const euDevo = {};
+    [...d.fixas, ...d.credito].forEach(i => {
+      if (cartaoKey(i.cartao)) return;
+      const key = (i.cartao||'').trim();
+      if (!key || key.toLowerCase() === 'a combinar') return;
+      if (!euDevo[key]) euDevo[key] = [];
+      euDevo[key].push(i);
+    });
+
+    // elesDevem: what each person owes me
+    const elesDevem = {};
+    Object.entries(d.pessoas).forEach(([nome, p]) => {
+      const total = sumCartao(p.items);
+      const pago  = p.pagoPessoa || 0;
+      const falta = Math.max(0, total - pago);
+      if (total > 0) elesDevem[nome] = { total, pago, falta };
+    });
+
+    const todasPessoas = [...new Set([...Object.keys(euDevo), ...Object.keys(elesDevem)])].sort();
+    let acertosHTML = '';
+
+    todasPessoas.forEach(pessoa => {
+      const euItems   = euDevo[pessoa] || [];
+      const euTotal   = euItems.reduce((s,i)=>s+i.val, 0);
+      const euPago    = euItems.filter(i=>i.pago).reduce((s,i)=>s+i.val, 0);
+      const euFalta   = euTotal - euPago;
+      const elesInfo  = elesDevem[pessoa] || {total:0, pago:0, falta:0};
+      const elesFalta = elesInfo.falta;
+      if (euTotal === 0 && elesInfo.total === 0) return;
+
+      const net    = euFalta - elesFalta;
+      const netAbs = Math.abs(net);
+      const netOk  = netAbs < 0.01;
+      let netLabel, netColor, netBg;
+      if (netOk) {
+        netLabel = '&#x2705; Quitado &mdash; estamos empatados';
+        netColor = 'var(--green)'; netBg = 'var(--green-l)';
+      } else if (net > 0) {
+        netLabel = 'Saldo final: eu devo ' + fmt(netAbs) + ' a ' + pessoa;
+        netColor = 'var(--red)'; netBg = 'var(--red-l)';
+      } else {
+        netLabel = 'Saldo final: ' + pessoa + ' me deve ' + fmt(netAbs);
+        netColor = 'var(--green)'; netBg = 'var(--green-l)';
+      }
+
+      const euRows = euItems.map(i => {
+        const tp = d.fixas.includes(i)?'fixa':'credito';
+        return '<div class="irow">'
+          +'<div class="check '+(i.pago?'on':'')+'" onclick="togglePaid(\''+tp+'\',\''+i.id+'\',\'\')">'+(i.pago?'&#x2713;':'')+'</div>'
+          +'<span class="irow-name '+(i.pago?'paid':'')+'">'+i.name+'</span>'
+          +'<span class="irow-val '+(i.pago?'paid':'')+'">'+fmt(i.val)+'</span>'
+          +'</div>';
+      }).join('');
+
+      acertosHTML +=
+        '<div class="card" style="margin-bottom:.5rem">'
+        +'<div class="card-hd">'
+          +'<span class="card-name" style="color:var(--purple)">'+pessoa+'</span>'
+          +'<span class="badge '+(net>0.01?'danger':'ok')+'" style="font-size:.72rem">'+(net>0.01?'Eu devo':net<-0.01?'Me deve':'Quitado')+'</span>'
+        +'</div>'
+        +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">'
+          +'<div style="background:var(--red-l);border-radius:8px;padding:.6rem">'
+            +'<div style="font-size:.65rem;color:var(--red);font-weight:600;text-transform:uppercase;margin-bottom:3px">Eu devo a '+pessoa+'</div>'
+            +'<div style="font-size:.95rem;font-weight:700;color:var(--red)">'+fmt(euTotal)+'</div>'
+            +(euPago>0?'<div style="font-size:.68rem;color:var(--text3);margin-top:2px">J&aacute; paguei: '+fmt(euPago)+'</div>':'')
+            +'<div style="font-size:.72rem;color:var(--red);margin-top:2px">Falta pagar: '+fmt(euFalta)+'</div>'
+          +'</div>'
+          +'<div style="background:var(--green-l);border-radius:8px;padding:.6rem">'
+            +'<div style="font-size:.65rem;color:var(--green);font-weight:600;text-transform:uppercase;margin-bottom:3px">'+pessoa+' me deve</div>'
+            +'<div style="font-size:.95rem;font-weight:700;color:var(--green)">'+fmt(elesInfo.total)+'</div>'
+            +(elesInfo.pago>0?'<div style="font-size:.68rem;color:var(--text3);margin-top:2px">J&aacute; pagou: '+fmt(elesInfo.pago)+'</div>':'')
+            +'<div style="font-size:.72rem;color:var(--green);margin-top:2px">Falta receber: '+fmt(elesFalta)+'</div>'
+          +'</div>'
+        +'</div>'
+        +'<div style="border-radius:8px;padding:7px 10px;font-size:.8rem;font-weight:600;background:'+netBg+';color:'+netColor+'">'+netLabel+'</div>'
+        +(euItems.length>0
+          ?'<div style="margin-top:8px;border-top:1px solid var(--border);padding-top:6px">'
+            +'<div style="font-size:.68rem;font-weight:600;color:var(--text3);text-transform:uppercase;margin-bottom:4px">Minhas d&iacute;vidas com '+pessoa+'</div>'
+            +euRows
+          +'</div>'
+          :'')
+        +'</div>';
+    });
+
+    // ── Celebr'art acerto section ─────────────────────────────────────────
+    const celItems = celebrartItems(d);
+    const celTotal = sum(celItems);
+    const celPago  = sum(celItems, true);
+    const celFalta = celTotal - celPago;
+    const caixa    = celebrartCash(d);
+    const celNet   = caixa - celFalta; // positive = caixa covers debt, negative = short
+    const celNetAbs = Math.abs(celNet);
+
+    let celAcertoHTML = '';
+    if (celTotal > 0 || caixa > 0) {
+      let celLabel, celBg, celColor;
+      if (Math.abs(celNet) < 0.01) {
+        celLabel = '&#x2705; Celebr&#39;art está no zero a zero';
+        celBg = 'var(--green-l)'; celColor = 'var(--green)';
+      } else if (celNet >= 0) {
+        celLabel = 'Sobra no caixa: ' + fmt(celNetAbs);
+        celBg = 'var(--green-l)'; celColor = 'var(--green)';
+      } else {
+        celLabel = 'Falta no caixa: ' + fmt(celNetAbs);
+        celBg = 'var(--red-l)'; celColor = 'var(--red)';
+      }
+
+      celAcertoHTML = '<div class="card" style="margin-bottom:.5rem">'
+        + '<div class="card-hd">'
+          + '<span class="card-name" style="color:var(--amber)">&#x1F3A8; Celebr&#39;art</span>'
+        + '</div>'
+        + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">'
+          + '<div style="background:var(--green-l);border-radius:8px;padding:.6rem">'
+            + '<div style="font-size:.65rem;color:var(--green);font-weight:600;text-transform:uppercase;margin-bottom:3px">Caixa disponível</div>'
+            + '<div style="font-size:.95rem;font-weight:700;color:var(--green)">' + fmt(caixa) + '</div>'
+          + '</div>'
+          + '<div style="background:var(--red-l);border-radius:8px;padding:.6rem">'
+            + '<div style="font-size:.65rem;color:var(--red);font-weight:600;text-transform:uppercase;margin-bottom:3px">Dívidas do mês</div>'
+            + '<div style="font-size:.95rem;font-weight:700;color:var(--red)">' + fmt(celTotal) + '</div>'
+            + (celPago > 0 ? '<div style="font-size:.68rem;color:var(--text3);margin-top:2px">Pago: ' + fmt(celPago) + '</div>' : '')
+            + '<div style="font-size:.72rem;color:var(--red);margin-top:2px">Falta: ' + fmt(celFalta) + '</div>'
+          + '</div>'
+        + '</div>'
+        + '<div style="border-radius:8px;padding:7px 10px;font-size:.8rem;font-weight:600;background:' + celBg + ';color:' + celColor + '">'
+          + celLabel
+        + '</div>'
+        + '</div>';
+    }
+
+    vl.innerHTML =
+      '<div class="sec-hd" style="margin-top:0"><span class="sec-title">📅 Vencimentos por data</span></div>'
+      + painelFaturas
+      + vencHTML
+      + (acertosHTML || celAcertoHTML
+        ? '<div style="height:1px;background:var(--border);margin:1rem 0"></div>'
+          + (acertosHTML ? '<div class="sec-hd"><span class="sec-title">&#x1F91D; Acertos com pessoas</span></div>' + acertosHTML : '')
+          + (celAcertoHTML ? '<div class="sec-hd"><span class="sec-title">&#x1F3A8; Celebr&#39;art</span></div>' + celAcertoHTML : '')
+        : '');
+  }, 60);
+}
+
+
+// Parcela stats helper
+function parcelaStats(items) {
+  let comParcela=0, pagas=0, pendentes=0, totalParcelas=0;
+  items.forEach(i=>{
+    if(i.parcelaTotal){
+      comParcela++;
+      totalParcelas += i.parcelaTotal;
+      if(i.pago) pagas++;
+      else pendentes++;
+    }
+  });
+  return {comParcela, pagas, pendentes, totalParcelas};
+}
+function renderCamilla() {
+  const d = D();
+  const tF=sum(d.fixas), tC=sum(d.credito), tD=sum(d.debito||[]), saldo=d.salario-tF-tC-tD;
+  const byC = {};
+  d.credito.forEach(i=>{const k=i.cartao||'outros';if(!byC[k])byC[k]=[];byC[k].push(i);});
+
+  document.getElementById('tab-camilla').innerHTML = `
+  ${(()=>{const ps=parcelaStats(d.credito);return metricsHTML([
+    {label:'Salário',cls:'purple',val:`<span onclick="openModal({type:'salario'})" style="cursor:pointer;border-bottom:1px dashed var(--purple)">${fmt(d.salario)}</span>`},
+    {label:'Fixas',val:fmt(tF)},
+    {label:'Crédito',val:fmt(tC),cls:'red'},
+    {label:'Débito/Pix',val:fmt(tD),cls:'warn'},
+    {label:'Pago',val:fmt(sum(d.fixas,true)+sum(d.credito,true)),cls:'green'},
+    {label:'Saldo',val:fmt(saldo),cls:saldo<0?'red':'green'},
+    {label:'Parcelas crédito',val:`${ps.pagas} pagas / ${ps.pendentes} pendentes`,cls:'warn'},
+  ]);})()}
+  <div class="sec-hd"><span class="sec-title">📌 Contas fixas</span>
+    <button class="btn-add" onclick="openModal({type:'item',section:'fixa'})">+ Adicionar</button></div>
+  <div class="card">${d.fixas.map(i=>irowHTML(i,'fixa')).join('')}
+    <div class="total-row"><span class="lbl">Total fixas</span><span class="val">${fmt(tF)}</span></div></div>
+  <div class="sec-hd" style="margin-top:.75rem"><span class="sec-title">💵 Débito / Pix / À vista</span>
+    <button class="btn-add" onclick="openModal({type:'item',section:'debito'})">+ Adicionar</button></div>
+  ${(d.debito&&d.debito.length>0) ? (() => {
+    const tot=sum(d.debito), pg=sum(d.debito,true), pend=tot-pg;
+    return '<div class="card">'
+      +'<div class="card-hd"><span class="card-name">Pix &middot; D&eacute;bito &middot; &Agrave; vista</span>'
+      +'<span><span style="font-size:.78rem;color:var(--green);margin-right:8px">'+fmt(pg)+' pago</span>'
+      +'<span class="card-total">'+fmt(pend)+' pendente</span></span></div>'
+      +(d.debito||[]).map(i=>irowHTML(i,'debito')).join('')
+      +'<div class="total-row"><span class="lbl">Total d&eacute;bito</span><span class="val">'+fmt(tot)+'</span></div>'
+      +'</div>';
+  })() : '<div style="padding:.75rem;color:var(--text3);font-size:.82rem;text-align:center">Nenhum lan&ccedil;amento em d&eacute;bito/Pix este m&ecirc;s</div>'}
+
+  <div class="sec-hd" style="margin-top:.75rem"><span class="sec-title">💳 Crédito por cartão</span>
+    <button class="btn-add" onclick="openModal({type:'item',section:'credito'})">+ Adicionar</button></div>
+  ${Object.entries(byC).sort((a,b)=>a[0].localeCompare(b[0],'pt-BR')).map(([c,items])=>{
+    const tot=items.reduce((s,i)=>s+i.val,0);
+    const pg=items.filter(i=>i.pago).reduce((s,i)=>s+i.val,0);
+    const ps2=parcelaStats(items);
+    const pBadge=ps2.comParcela>0?`<span style="font-size:.75rem;color:#2563eb;margin-left:8px">${ps2.pagas}/${ps2.comParcela} pagas</span>`:'';
+    return `<div class="card"><div class="card-hd">
+      <span class="card-name">💳 ${c}${pBadge}</span>
+      <span><span style="font-size:.78rem;color:var(--green);margin-right:8px">${fmt(pg)} pago</span>
+      <span class="card-total">${fmt(tot-pg)} restante</span></span></div>
+      ${items.map(i=>irowHTML(i,'credito')).join('')}
+      <div class="total-row"><span class="lbl">Subtotal</span><span class="val">${fmt(tot)}</span></div>
+    </div>`;
+  }).join('')}`;
+}
+
+function renderPessoas() {
+  const d = D();
+  const tP = Object.values(d.pessoas).reduce((s,p)=>s+sumCartao(p.items),0);
+  const recebido = Object.values(d.pessoas).reduce((s,p)=>s+(p.pagoPessoa||0),0);
+  const ACC_COLORS = ['#0d9488','#7c3aed','#2563eb','#d97706','#dc2626','#059669','#ea580c'];
+
+  const cards = Object.entries(d.pessoas).sort((a,b)=>a[0].localeCompare(b[0],'pt-BR')).map(([nome,p], pi)=>{
+    const tot     = sumCartao(p.items);   // only real cartao items
+    const totTudo = sum(p.items);          // total including a-combinar (shown in header)
+    const totAcombinar = totTudo - tot;
+    const pago = p.pagoPessoa||0;
+    const falta = Math.max(0, tot-pago);
+    const acc = ACC_COLORS[pi % ACC_COLORS.length];
+    const byC = {};
+    // Non-cartao items (a combinar, etc.) shown separately
+    const itemsSemCartao = [];
+    p.items.forEach(i=>{
+      const k = cartaoKey(i.cartao);
+      if(k){ if(!byC[k])byC[k]=[]; byC[k].push(i); }
+      else  { itemsSemCartao.push(i); }
+    });
+    const blocosCartao = Object.entries(byC).sort((a,b)=>a[0].localeCompare(b[0],'pt-BR')).map(([c,items])=>{
+      const cTot=items.reduce((s,i)=>s+i.val,0);
+      return `<div class="subhd">💳 ${c}</div>
+        ${items.map(i=>irowHTML(i,'pessoa',nome)).join('')}
+        <div style="display:flex;justify-content:space-between;font-size:.78rem;color:var(--text3);padding:3px 0">
+          <span>Subtotal ${c}</span><span style="font-weight:600;color:var(--text)">${fmt(cTot)}</span></div>`;
+    }).join('');
+    // Non-cartao items (a combinar, etc.) — shown separately, not counted in total
+    const blocoAcombinar = itemsSemCartao.length > 0 ? `
+      <div class="subhd" style="color:var(--amber);border-color:var(--amber-l)">
+        ⚠️ A combinar / sem cartão</div>
+      ${itemsSemCartao.map(i=>irowHTML(i,'pessoa',nome)).join('')}
+      <div style="display:flex;justify-content:space-between;font-size:.78rem;color:var(--amber);padding:3px 0">
+        <span>Não entra no total do cartão</span>
+        <span style="font-weight:600">${fmt(itemsSemCartao.reduce((s,i)=>s+i.val,0))}</span>
+      </div>` : '';
+
+    const isQuitado = falta <= 0.01;
+    const statusCls = isQuitado ? 'received' : pago>0 ? 'warn' : 'zero';
+    const statusTxt = isQuitado ? '✅ Quitado' : pago>0 ? `⚠️ Falta ${fmt(falta)}` : '❌ Pendente';
+
+    return `<div class="card">
+      <div class="card-hd">
+        <span class="card-name" style="color:${acc}">${nome}</span>
+        <span style="display:flex;align-items:center;gap:6px">
+          <button class="btn-ic" onclick="openModal({type:'item',section:'pessoa',pessoa:'${nome}'})" title="Adicionar item">+</button>
+          <button class="btn-ic" onclick="if(confirm('Remover ${nome}?'))deletePessoa('${nome}')" title="Remover pessoa">✕</button>
+          <span class="card-total">${fmt(totTudo)}</span>
+        </span>
+      </div>
+      ${(()=>{
+        const allItems=d.pessoas[nome]?d.pessoas[nome].items:[];
+        const pst=parcelaStats(allItems);
+        if(!pst.comParcela) return '';
+        const parc_total_restantes = allItems.filter(i=>i.parcelaTotal&&!i.pago).reduce((s,i)=>s+(i.parcelaTotal-i.parcelaAtual),0);
+        return `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+          <span style="font-size:.72rem;padding:2px 7px;border-radius:3px;background:#dbeafe;color:#2563eb;font-weight:600">${pst.comParcela} parcelados</span>
+          <span style="font-size:.72rem;padding:2px 7px;border-radius:3px;background:#d1fae5;color:#059669;font-weight:600">${pst.pagas} pagas</span>
+          <span style="font-size:.72rem;padding:2px 7px;border-radius:3px;background:#fee2e2;color:#dc2626;font-weight:600">${pst.pendentes} pendentes</span>
+          <span style="font-size:.72rem;padding:2px 7px;border-radius:3px;background:#fef3c7;color:#d97706;font-weight:600">~${parc_total_restantes} meses restantes</span>
+        </div>`;
+      })()}
+      ${blocosCartao}${blocoAcombinar}
+      <div style="border-top:1px solid var(--border);margin-top:8px;padding-top:8px">
+        <div class="pay-row ${statusCls}">
+          <span>${statusTxt}</span>
+          ${pago>0?`<span class="val">Pago: ${fmt(pago)}</span>`:''}
+        </div>
+        <button class="btn-reg" onclick="openModal({type:'pagpessoa',nome:'${nome}',atual:${pago}})">
+          💰 Registrar pagamento
+        </button>
+        <button class="btn-reg" style="border-color:#7c3aed;color:#7c3aed" onclick="gerarLinkCompartilhamento('${nome}')">
+          🔗 Enviar extrato
+        </button>
+      </div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('tab-pessoas').innerHTML = `
+  ${metricsHTML([
+    {label:'Pessoas',val:Object.keys(d.pessoas).length,cls:'purple'},
+    {label:'Total a receber',val:fmt(tP),cls:'warn'},
+    {label:'Já recebido',val:fmt(recebido),cls:'green'},
+    {label:'Pendente',val:fmt(Math.max(0,tP-recebido)),cls:'red'},
+  ])}
+  <div class="sec-hd"><span class="sec-title">👥 Pessoas</span>
+    <button class="btn-add" onclick="openModal({type:'pessoa'})">+ Nova pessoa</button></div>
+  <div class="pessoas-grid">${cards}</div>`;
+}
+
+function renderCelebrart() {
+  if (!canAccessCelebrart()) return;
+  const d = D();
+  const items = celebrartItems(d);
+  const tCel = sum(items);
+  const pCel = sum(items,true);
+  const caixa = celebrartCash(d);
+  const saldo = caixa - tCel;
+  const aPagar = tCel - pCel;
+  const byC = {};
+  items.forEach(i=>{const k=i.cartao||'outros';if(!byC[k])byC[k]=[];byC[k].push(i);});
+  const cartaoBreak = Object.entries(byC).map(([c,items])=>{
+    const tot=items.reduce((s,i)=>s+i.val,0);
+    const pg=items.filter(i=>i.pago).reduce((s,i)=>s+i.val,0);
+    const pct=tCel>0?Math.round(tot/tCel*100):0;
+    return {c,tot,pg,pct};
+  });
+  const sOk = saldo>=0;
+  const sTxt = sOk
+    ? 'Caixa cobre as dividas (sobram ' + fmt(saldo) + ')'
+    : 'Caixa insuficiente - faltam ' + fmt(Math.abs(saldo));
+
+  document.getElementById('tab-celebrart').innerHTML = `
+  ${(()=>{const psc=parcelaStats(items);return metricsHTML([
+    {label:"Total dívidas",val:fmt(tCel),cls:'warn'},
+    {label:'Já pago',val:fmt(pCel),cls:'green'},
+    {label:'A pagar',val:fmt(aPagar),cls:'red'},
+    {label:'Parcelados',val:`${psc.pagas}✓ / ${psc.pendentes} pend.`,cls:'warn'},
+  ]);})()}
+  <div class="card" style="margin-bottom:.75rem">
+    <div class="card-hd">
+      <span class="card-name">&#x1F4B0; Caixa Celebr&apos;art</span>
+      <button class="btn-add" onclick="openModal({type:'caixaCelebrart'})" style="font-size:.78rem">&#x270E; Editar caixa</button>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:.75rem">
+      <div style="background:#ccfbf1;border-radius:var(--radius);padding:.75rem;text-align:center">
+        <div style="font-size:.7rem;color:#0d9488;font-weight:600;text-transform:uppercase;margin-bottom:4px">Caixa atual</div>
+        <div style="font-size:1.25rem;font-weight:700;color:#0d9488">${fmt(caixa)}</div>
+        <div style="font-size:.72rem;color:#0d9488;margin-top:3px">em conta</div>
+      </div>
+      <div style="background:#fee2e2;border-radius:var(--radius);padding:.75rem;text-align:center">
+        <div style="font-size:.7rem;color:#dc2626;font-weight:600;text-transform:uppercase;margin-bottom:4px">Total dividas</div>
+        <div style="font-size:1.25rem;font-weight:700;color:#dc2626">${fmt(tCel)}</div>
+        <div style="font-size:.72rem;color:#dc2626;margin-top:3px">${fmt(pCel)} pago</div>
+      </div>
+      <div style="background:${sOk?'#d1fae5':'#fee2e2'};border-radius:var(--radius);padding:.75rem;text-align:center">
+        <div style="font-size:.7rem;color:${sOk?'#059669':'#dc2626'};font-weight:600;text-transform:uppercase;margin-bottom:4px">Saldo liquido</div>
+        <div style="font-size:1.25rem;font-weight:700;color:${sOk?'#059669':'#dc2626'}">${fmt(saldo)}</div>
+        <div style="font-size:.72rem;color:${sOk?'#059669':'#dc2626'};margin-top:3px">${fmt(aPagar)} a pagar</div>
+      </div>
+    </div>
+    <div style="border-radius:8px;padding:8px 12px;font-size:.82rem;font-weight:600;
+      background:${sOk?'#d1fae5':'#fee2e2'};color:${sOk?'#059669':'#dc2626'}">
+      ${sOk?'&#x2705;':'&#x26A0;&#xFE0F;'} ${sTxt}
+    </div>
+    <div style="margin-top:.75rem;border-top:1px solid var(--border);padding-top:.75rem">
+      <div style="font-size:.72rem;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px">Dividas por cartao</div>
+      ${cartaoBreak.map(({c,tot,pg,pct})=>`
+        <div style="display:flex;align-items:center;gap:8px;padding:5px 0;font-size:.8rem;border-bottom:1px solid var(--border)">
+          <span style="flex:1;color:var(--text2);font-weight:500">&#x1F4B3; ${c}</span>
+          <div style="flex:2;height:5px;background:var(--border);border-radius:3px;overflow:hidden">
+            <div style="width:${pct}%;height:100%;background:#0d9488;border-radius:3px"></div>
+          </div>
+          <span style="font-size:.72rem;color:var(--text3);width:30px;text-align:right">${pct}%</span>
+          <span style="width:90px;text-align:right;font-weight:600;color:#dc2626">${fmt(tot)}</span>
+          <span style="width:75px;text-align:right;font-size:.75rem;color:#059669">${fmt(pg)} pago</span>
+        </div>`).join('')}
+    </div>
+  </div>
+  <div class="sec-hd"><span class="sec-title">&#x1F3A8; Por cartao</span>
+    <button class="btn-add" onclick="openModal({type:'item',section:'celebrart'})">+ Adicionar</button></div>
+  ${Object.entries(byC).map(([c,items])=>{
+    const tot=items.reduce((s,i)=>s+i.val,0);
+    const pg=items.filter(i=>i.pago).reduce((s,i)=>s+i.val,0);
+    return `<div class="card"><div class="card-hd">
+      <span class="card-name">&#x1F4B3; ${c}</span>
+      <span><span style="font-size:.78rem;color:var(--green);margin-right:8px">${fmt(pg)} pago</span>
+      <span class="card-total">${fmt(tot-pg)} restante</span></span></div>
+      ${items.map(i=>irowHTML(i,'celebrart')).join('')}
+      <div class="total-row"><span class="lbl">Subtotal</span><span class="val">${fmt(tot)}</span></div>
+    </div>`;
+  }).join('')}`;
+}
+
+function renderCartoes() {
+  const d = D();
+  const fat  = calcFaturas(d);
+  const comp  = calcLimiteComprometido(d);
+  const COLORS = ['#2a78d6','#1baf7a','#eda100','#4a3aa7','#e34948','#0d9488','#e87ba4','#eb6834'];
+  const nomes = Object.keys(d.cartoes).sort((a,b)=>a.localeCompare(b,'pt-BR'));
+  const totFat  = nomes.reduce((s,n)=>{const fr=d.cartoes[n]?.faturaReal||0;const fc=fat[n]||0;return s+(fr>0?fr:fc);},0);
+  const totComp = nomes.reduce((s,n)=>s+(comp[n]||0),0);
+  const totLim = nomes.reduce((s,n)=>s+(d.cartoes[n].limite||0),0);
+
+  const cards = nomes.map((nome,i)=>{
+    const c = d.cartoes[nome];
+    const fCalc = fat[nome]||0;
+    const fReal = c.faturaReal || 0;
+    const fParaLimite = fReal > 0 ? fReal : fCalc;
+    const comprometido = comp[nome] || fParaLimite;
+    const lim = c.limite||0;
+    const disp = Math.max(0, lim - comprometido);
+    const pct = lim>0 ? Math.min(100,Math.round(comprometido/lim*100)) : 0;
+    const col = COLORS[i%COLORS.length];
+    const dia = CARTAO_DIA[nome]||'?';
+    const badgeCls = pct>80?'danger':pct>60?'warn':'ok';
+    const badgeTxt = pct>80?'Atenção':pct>60?'Moderado':'Disponível';
+    const barCol = pct>80?'#dc2626':pct>60?'#d97706':col;
+
+    return `<div class="card">
+      <div class="card-hd">
+        <span class="card-name" style="display:flex;align-items:center;gap:6px">
+          <span style="width:10px;height:10px;border-radius:50%;background:${col}"></span>${nome}</span>
+        <span style="display:flex;align-items:center;gap:6px">
+          ${lim>0?`<span class="badge ${badgeCls}">${badgeTxt}</span>`:''}
+          <button class="btn-ic" onclick="editCartao('${nome}')">✎</button>
+          ${(fCalc===0&&fReal===0&&!c.pago)?`<button class="btn-ic" style="color:var(--red)"
+            onclick="deleteCartao('${nome}')" title="Excluir cartão">✕</button>`:''}
+        </span>
+      </div>
+      <div class="limit-grid">
+        <div class="limit-item"><div class="lbl">Fatura atual</div><div class="val" style="color:var(--text2)">${fmt(fCalc)}</div></div>
+        <div class="limit-item"><div class="lbl">Fatura real</div>
+          <div class="val" style="color:${fReal>0?'var(--red)':'var(--text3)'}">
+            ${fReal>0?fmt(fReal):'—'}
+          </div>
+        </div>
+        ${lim>0?`<div class="limit-item"><div class="lbl">Disponível real</div><div class="val" style="color:${disp<lim*0.1?'var(--amber)':'var(--green)'}">${fmt(disp)}</div></div>`:'<div></div>'}
+      </div>
+      ${fReal>0?`<div style="border-radius:8px;padding:6px 10px;margin-bottom:6px;font-size:.78rem;font-weight:600;
+        background:${Math.abs(fReal-fCalc)<0.5?'var(--green-l)':fReal>fCalc?'var(--red-l)':'var(--amber-l)'};
+        color:${Math.abs(fReal-fCalc)<0.5?'var(--green)':fReal>fCalc?'var(--red)':'var(--amber)'}">
+        ${Math.abs(fReal-fCalc)<0.5
+          ? '✅ Fatura bate com os lançamentos'
+          : fReal>fCalc
+            ? '⚠️ Falta '+fmt(fReal-fCalc)+' em lançamentos — verifique compras não cadastradas'
+            : 'ℹ️ Lançamentos somam '+fmt(fCalc-fReal)+' a mais — verifique duplicatas'}
+      </div>`:'<div style="font-size:.72rem;color:var(--text3);padding:4px 0">Digite a fatura real do banco no lápis ✎ para ativar a conciliação</div>'}
+      ${lim>0?`<div style="font-size:.68rem;color:var(--text3);display:flex;justify-content:space-between;margin-top:2px">
+        <span>0</span>
+        <span>${pct}% comprometido${comprometido>fCalc?' (inclui '+fmt(comprometido-fCalc)+' em parcelas futuras)':''}</span>
+        <span>${fmt(lim)}</span>
+        </div>
+        <div class="limit-bar"><div class="limit-fill" style="width:${pct}%;background:${barCol}"></div></div>`:''}
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px">
+        <span style="font-size:.75rem;color:var(--text3)">Vence dia ${dia}</span>
+        <button class="btn-pagar" onclick="openModal({type:'pagfatura',nome:'${nome}'})">
+          ${c.pago?'↩ Reabrir':'✓ Marcar pago'}
+        </button>
+      </div>
+      ${(()=>{
+        const fTotal2 = fReal>0?fReal:fCalc;
+        const pp = c.pagoParcial||0;
+        const fRest = Math.max(0, fTotal2 - pp);
+        const ppPct = fTotal2>0?Math.min(100,Math.round(pp/fTotal2*100)):0;
+        if(c.pago) return '<div class="paid-badge">✅ Fatura paga — limite liberado</div>';
+        if(pp>0) return `<div style="margin-top:6px">
+          <div style="display:flex;justify-content:space-between;font-size:.72rem;color:var(--text3);margin-bottom:3px">
+            <span>Pagamento parcial</span><span>${ppPct}% pago</span>
+          </div>
+          <div style="height:6px;background:var(--border);border-radius:3px;overflow:hidden;margin-bottom:5px">
+            <div style="width:${ppPct}%;height:100%;background:var(--green);border-radius:3px"></div>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:.78rem">
+            <span style="color:var(--green);font-weight:600">✓ Pago: ${fmt(pp)}</span>
+            <span style="color:var(--amber);font-weight:600">Falta: ${fmt(fRest)}</span>
+          </div>
+        </div>`;
+        return '';
+      })()}
+    </div>`;
+  }).join('');
+
+  const chartLabels = nomes.filter(n=>(fat[n]||0)>0);
+  const chartVals   = chartLabels.map(n=>fat[n]);
+  const chartColors = chartLabels.map((n,i)=>COLORS[nomes.indexOf(n)%COLORS.length]);
+
+  document.getElementById('tab-cartoes').innerHTML = `
+  ${(()=>{
+    const totPago = nomes.reduce((s,n)=>{
+      const c2=d.cartoes[n]; const fr=c2?.faturaReal||0; const fc=fat[n]||0;
+      const fT=fr>0?fr:fc;
+      // if fully paid, count full fatura; else count partial
+      if(c2?.pago) return s+fT;
+      return s+(c2?.pagoParcial||0);
+    },0);
+    const totPend = Math.max(0, totFat - totPago);
+    return metricsHTML([
+      {label:'Total faturas',val:fmt(totFat),cls:'red'},
+      {label:'Total pago',val:fmt(totPago),cls:'green'},
+      {label:'Total pendente',val:fmt(totPend),cls:totPend>0?'warn':'green'},
+      {label:'Disponível',val:fmt(Math.max(0,totLim-totFat)),cls:'green'},
+    ]);
+  })()}
+  <div class="sec-hd"><span class="sec-title">💳 Cartões</span>
+    <button class="btn-add" onclick="openModal({type:'cartao'})">+ Novo cartão</button></div>
+  ${cards}
+  <div class="chart-wrap" style="margin-top:1rem"><canvas id="chart-c" role="img" aria-label="Distribuição por cartão">Distribuição por cartão.</canvas></div>
+  <div class="legend-row" id="leg-c"></div>`;
+
+  setTimeout(()=>{
+    const leg=document.getElementById('leg-c');
+    if(leg) leg.innerHTML=chartLabels.map((l,i)=>`<span><span class="legend-dot" style="background:${chartColors[i]}"></span>${l}: ${fmt(chartVals[i])}</span>`).join('');
+    const cv=document.getElementById('chart-c');
+    if(cv&&chartVals.length){
+      if(window._cc)window._cc.destroy();
+      window._cc=new Chart(cv,{type:'doughnut',data:{labels:chartLabels,datasets:[{data:chartVals,backgroundColor:chartColors,borderWidth:2,borderColor:'#fff'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' '+fmt(c.raw)}}}}});
+    }
+  },60);
+}
+
+// ── CONCILIACAO ────────────────────────────────────────────────────────
+function renderConciliacao() {
+  const d = D();
+  const fat = calcFaturas(d);
+  const CC = {'Nubank':'#7c3aed','Santander':'#dc2626','Mercado Pago':'#d97706',
+    'PicPay':'#059669','Renner':'#2563eb','Riachuelo':'#0d9488','Will Bank':'#ea580c','CEA':'#6b7280'};
+  const byCartao = {};
+  Object.keys(d.cartoes).forEach(k=>{ byCartao[k]={}; });
+  function addItems(items, origem) {
+    items.forEach(item=>{
+      const k=cartaoKey(item.cartao);
+      if(!k||!byCartao[k]) return;
+      if(!byCartao[k][origem]) byCartao[k][origem]=0;
+      byCartao[k][origem]+=item.val;
+    });
+  }
+  addItems(d.fixas,'Meu orçamento (fixas)'); addItems(d.credito,'Meu orçamento (crédito)');
+  addItems(celebrartItems(d),"Celebr'art");
+  Object.entries(d.pessoas).forEach(([nome,p])=>addItems(p.items,nome));
+
+  const cartoesHtml = Object.entries(byCartao).sort((a,b)=>a[0].localeCompare(b[0],'pt-BR')).map(([cartao,pessoasMap])=>{
+    const fatCalc=fat[cartao]||0;
+    const fatura=(d.cartoes[cartao]?.faturaReal>0)?d.cartoes[cartao].faturaReal:fatCalc;
+    const acc=CC[cartao]||'#6b7280';
+    const dia=CARTAO_DIA[cartao]||'?';
+    const pessoas=Object.entries(pessoasMap).sort((a,b)=>b[1]-a[1]);
+    const totalCad=pessoas.reduce((s,[,v])=>s+v,0);
+    const diff=fatura-totalCad;
+    const ok=Math.abs(diff)<0.5;
+    const sTxt=ok?'&#x2705; Bate com a fatura':diff>0?'&#x26A0;&#xFE0F; Falta '+fmt(Math.abs(diff)):'&#x2139;&#xFE0F; Excede '+fmt(Math.abs(diff));
+    const pessoasRows=pessoas.map(([nome,val],i)=>{
+      const pct=totalCad>0?Math.round(val/totalCad*100):0;
+      return `<div style="display:flex;align-items:center;gap:8px;padding:6px 8px;margin-bottom:2px;border-radius:4px;background:${i%2===0?'var(--surface2,#f8f7ff)':'white'}">
+        <span style="flex:1;font-size:.82rem;color:var(--text2);font-weight:500">${nome}</span>
+        <div style="flex:2;height:5px;background:var(--border);border-radius:3px;overflow:hidden"><div style="width:${pct}%;height:100%;background:${acc};border-radius:3px"></div></div>
+        <span style="width:36px;text-align:right;font-size:.72rem;color:var(--text3)">${pct}%</span>
+        <span style="width:90px;text-align:right;font-size:.82rem;font-weight:600;color:var(--text)">${fmt(val)}</span>
+      </div>`;
+    }).join('');
+    const compHtml=`
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:10px 0;border-top:1px solid var(--border);padding-top:10px">
+        <div style="text-align:center"><div style="font-size:.7rem;color:var(--text3);margin-bottom:3px">Cadastrado</div><div style="font-size:1rem;font-weight:700;color:var(--text)">${fmt(totalCad)}</div></div>
+        <div style="text-align:center"><div style="font-size:.7rem;color:var(--text3);margin-bottom:3px">Fatura real</div><div style="font-size:1rem;font-weight:700;color:#dc2626">${fmt(fatura)}</div></div>
+        <div style="text-align:center"><div style="font-size:.7rem;color:var(--text3);margin-bottom:3px">Diferenca</div><div style="font-size:1rem;font-weight:700;color:${ok?'#059669':diff>0?'#dc2626':'#d97706'}">${ok?'--':(diff>0?'+':'-')+fmt(Math.abs(diff))}</div></div>
+      </div>
+      <div style="border-radius:8px;padding:7px 12px;font-size:.8rem;font-weight:600;background:${ok?'#d1fae5':diff>0?'#fee2e2':'#fef3c7'};color:${ok?'#059669':diff>0?'#dc2626':'#d97706'}">${sTxt}</div>`;
+    if(!pessoas.length) return '';
+    return `<div class="card" style="border-left:3px solid ${acc}">
+      <div class="card-hd"><span class="card-name" style="display:flex;align-items:center;gap:8px"><span style="width:11px;height:11px;border-radius:50%;background:${acc}"></span>${cartao}</span>
+      <span style="font-size:.75rem;color:var(--text3)">Vence dia ${dia}</span></div>
+      <div style="font-size:.72rem;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px">Lancamentos por pessoa / origem</div>
+      ${pessoasRows}${compHtml}</div>`;
+  }).filter(Boolean).join('');
+
+  const allC=Object.keys(byCartao).filter(k=>Object.keys(byCartao[k]).length>0).sort((a,b)=>a.localeCompare(b,'pt-BR'));
+  const gTot=allC.reduce((s,k)=>{const fr=d.cartoes[k]?.faturaReal||0;const fc=fat[k]||0;return s+(fr>0?fr:fc);},0);
+  const gCad=allC.reduce((s,k)=>s+Object.values(byCartao[k]).reduce((a,v)=>a+v,0),0);
+  const gDiff=gTot-gCad; const gOk=Math.abs(gDiff)<0.5;
+
+  const summaryRows=allC.map(k=>{
+    const cad=Object.values(byCartao[k]).reduce((a,v)=>a+v,0);
+    const fKcalc=fat[k]||0; const fKreal=d.cartoes[k]?.faturaReal||0; const fK=fKreal>0?fKreal:fKcalc; const d2=fK-cad; const ok2=Math.abs(d2)<0.5;
+    const acc=CC[k]||'#6b7280';
+    return `<tr>
+      <td style="padding:7px 8px;font-size:.82rem;font-weight:600;color:var(--text)"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${acc};margin-right:6px"></span>${k}</td>
+      <td style="padding:7px 8px;font-size:.82rem;text-align:right;color:var(--text)">${fmt(cad)}</td>
+      <td style="padding:7px 8px;font-size:.82rem;text-align:right;color:#dc2626">${fmt(fK)}</td>
+      <td style="padding:7px 8px;font-size:.82rem;text-align:right;font-weight:700;color:${ok2?'#059669':d2>0?'#dc2626':'#d97706'}">${ok2?'&#x2705;':d2>0?'&#x26A0;&#xFE0F; +'+fmt(Math.abs(d2)):'&#x2139;&#xFE0F; -'+fmt(Math.abs(d2))}</td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('tab-conciliacao').innerHTML=`
+  ${metricsHTML([
+    {label:'Total cadastrado',val:fmt(gCad),cls:'purple'},
+    {label:'Total faturas',val:fmt(gTot),cls:'red'},
+    {label:'Diferenca',val:gOk?'Zero':fmt(Math.abs(gDiff)),cls:gOk?'green':gDiff>0?'red':'warn'},
+    {label:'Status',val:gOk?'OK':gDiff>0?'Falta':'Excede'},
+  ])}
+  <div class="sec-hd"><span class="sec-title">&#x1F4CB; Resumo por cartao</span></div>
+  <div class="card" style="padding:.75rem;margin-bottom:1rem">
+    <div style="overflow-x:auto">
+      <table style="width:100%;border-collapse:collapse">
+        <thead><tr style="background:var(--surface2,#f8f7ff)">
+          <th style="padding:7px 8px;text-align:left;font-size:.75rem;color:var(--text3);font-weight:600">Cartao</th>
+          <th style="padding:7px 8px;text-align:right;font-size:.75rem;color:var(--text3);font-weight:600">Cadastrado</th>
+          <th style="padding:7px 8px;text-align:right;font-size:.75rem;color:var(--text3);font-weight:600">Fatura real</th>
+          <th style="padding:7px 8px;text-align:right;font-size:.75rem;color:var(--text3);font-weight:600">Status</th>
+        </tr></thead>
+        <tbody>${summaryRows}</tbody>
+        <tfoot><tr style="background:var(--surface2,#f8f7ff);border-top:2px solid var(--border-strong)">
+          <td style="padding:8px;font-size:.82rem;font-weight:700">TOTAL</td>
+          <td style="padding:8px;text-align:right;font-size:.82rem;font-weight:700">${fmt(gCad)}</td>
+          <td style="padding:8px;text-align:right;font-size:.82rem;font-weight:700;color:#dc2626">${fmt(gTot)}</td>
+          <td style="padding:8px;text-align:right;font-size:.82rem;font-weight:700;color:${gOk?'#059669':gDiff>0?'#dc2626':'#d97706'}">${gOk?'&#x2705;':fmt(Math.abs(gDiff))}</td>
+        </tr></tfoot>
+      </table>
+    </div>
+  </div>
+  <div class="sec-hd"><span class="sec-title">&#x1F50D; Detalhamento por cartao</span></div>
+  <div style="background:#fef3c7;border:1px solid #fcd34d;border-radius:var(--radius);padding:.65rem 1rem;margin-bottom:.75rem;font-size:.8rem;color:#d97706">
+    &#x1F4A1; Se a fatura real for maior que o cadastrado, ha compras nao lancadas. Va as abas Meu orçamento, Pessoas${canAccessCelebrart()?' ou Celebrart':''} para adicionar.
+  </div>
+  ${cartoesHtml}
+
+  <div class="sec-hd" style="margin-top:1rem">
+    <span class="sec-title">&#x1F4B3; Pagamento de faturas — painel geral</span>
+  </div>
+  ${(()=>{
+    // Total por categoria
+    const tCam  = sumCartao(d.fixas) + sumCartao(d.credito);
+    const tPes  = Object.values(d.pessoas).reduce((s,p)=>s+sumCartao(p.items),0);
+
+    const allCartN = Object.keys(d.cartoes).sort((a,b)=>a.localeCompare(b,'pt-BR'));
+    const totFaturas = allCartN.reduce((s,k)=>{
+      const fr=d.cartoes[k]?.faturaReal||0;
+      const fc=fat[k]||0;
+      return s+(fr>0?fr:fc);
+    },0);
+    const totPagoC = allCartN.reduce((s,k)=>{
+      const ck=d.cartoes[k]; const fr2=ck?.faturaReal||0; const fc2=fat[k]||0;
+      const fT2=fr2>0?fr2:fc2;
+      if(ck?.pago) return s+fT2;
+      return s+(ck?.pagoParcial||0);
+    },0);
+    const totPendC = Math.max(0, totFaturas - totPagoC);
+    const pctPago  = totFaturas>0?Math.min(100,Math.round(totPagoC/totFaturas*100)):0;
+
+    // Per-cartao table
+    const cartRows = allCartN.map(k=>{
+      const c3 = d.cartoes[k];
+      const fr = c3?.faturaReal||0;
+      const fc = fat[k]||0;
+      const fT = fr>0?fr:fc;
+      // if marked as fully paid, pp = full fatura
+      const pp = c3?.pago ? fT : (c3?.pagoParcial||0);
+      const fR = Math.max(0,fT-pp);
+      const ppP= fT>0?Math.min(100,Math.round(pp/fT*100)):0;
+      if(fT===0) return '';
+      const col = c3?.pago?'#059669':pp>0?'#d97706':'#dc2626';
+      const status = c3?.pago?'✅ Quitado':pp>0?(ppP+'% pago'):'⏳ Pendente';
+      return `<tr style="border-bottom:1px solid var(--border)">
+        <td style="padding:7px 8px;font-size:.82rem;font-weight:600">${k}</td>
+        <td style="padding:7px 8px;font-size:.82rem;text-align:right;color:#dc2626">${fmt(fT)}</td>
+        <td style="padding:7px 8px;font-size:.82rem;text-align:right;color:#059669">${fmt(pp)}</td>
+        <td style="padding:7px 8px;font-size:.82rem;text-align:right;color:#d97706;font-weight:600">${fmt(fR)}</td>
+        <td style="padding:7px 8px;font-size:.78rem;text-align:center;font-weight:600;color:${col}">
+          <div style="display:flex;align-items:center;gap:4px;justify-content:center">
+            <div style="flex:1;height:4px;background:var(--border);border-radius:2px;overflow:hidden;min-width:40px">
+              <div style="width:${ppP}%;height:100%;background:${col};border-radius:2px"></div></div>
+            <span>${status}</span>
+          </div>
+        </td>
+      </tr>`;
+    }).filter(Boolean).join('');
+
+    return `<div class="card" style="padding:.75rem">
+      <div style="margin-bottom:.75rem">
+        <div style="display:flex;justify-content:space-between;font-size:.72rem;color:var(--text3);margin-bottom:4px">
+          <span>Progresso de pagamento geral</span><span>${pctPago}% das faturas pagas</span>
+        </div>
+        <div style="height:8px;background:var(--border);border-radius:4px;overflow:hidden">
+          <div style="width:${pctPago}%;height:100%;background:var(--green);border-radius:4px;transition:width .4s"></div>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:.875rem">
+        <div style="text-align:center;background:var(--red-l);border-radius:8px;padding:.6rem">
+          <div style="font-size:.65rem;color:var(--red);font-weight:600;text-transform:uppercase;margin-bottom:3px">Total faturas</div>
+          <div style="font-size:1rem;font-weight:700;color:var(--red)">${fmt(totFaturas)}</div>
+        </div>
+        <div style="text-align:center;background:var(--green-l);border-radius:8px;padding:.6rem">
+          <div style="font-size:.65rem;color:var(--green);font-weight:600;text-transform:uppercase;margin-bottom:3px">Total pago</div>
+          <div style="font-size:1rem;font-weight:700;color:var(--green)">${fmt(totPagoC)}</div>
+        </div>
+        <div style="text-align:center;background:${totPendC<=0?'var(--green-l)':'var(--amber-l)'};border-radius:8px;padding:.6rem">
+          <div style="font-size:.65rem;color:${totPendC<=0?'var(--green)':'var(--amber)'};font-weight:600;text-transform:uppercase;margin-bottom:3px">Falta pagar</div>
+          <div style="font-size:1rem;font-weight:700;color:${totPendC<=0?'var(--green)':'var(--amber)'}">${totPendC<=0?'Quitado':fmt(totPendC)}</div>
+        </div>
+      </div>
+      <div style="font-size:.72rem;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px">Origem dos lançamentos vs pendente no cartão</div>
+      ${(()=>{
+        const pendCartao = allCartN.reduce((s,k)=>{
+          const ck2=d.cartoes[k]; const fr3=ck2?.faturaReal||0; const fc3=fat[k]||0;
+          const fT3=fr3>0?fr3:fc3;
+          const pp3=ck2?.pago?fT3:(ck2?.pagoParcial||0);
+          return s+Math.max(0,fT3-pp3);
+        },0);
+
+        // Per-cartao breakdown by origin — what each origin contributes to each real cartao
+        // Camilla = fixas + credito items that map to a real cartao
+        const tCamCartao = sumCartao(d.fixas) + sumCartao(d.credito);
+        // Pessoas = all person items that map to a real cartao
+        const tPesCartao = Object.values(d.pessoas).reduce((s,p)=>s+sumCartao(p.items),0);
+        // Celebrart = celebrart items that map to a real cartao
+        const tCelCartao = sumCartao(celebrartItems(d));
+
+        const pendTotal = tCamCartao + tPesCartao + tCelCartao;
+        const pCamPct = pendTotal>0?Math.round(tCamCartao/pendTotal*100):0;
+        const pPesPct = pendTotal>0?Math.round(tPesCartao/pendTotal*100):0;
+        const pCelPct = pendTotal>0?Math.round(tCelCartao/pendTotal*100):0;
+        const diffPend = Math.abs(pendTotal - totPendC);
+        const diffOk = diffPend < 0.5;
+        const diffColor = diffOk?'var(--green)':pendTotal>totPendC?'var(--red)':'var(--green)';
+        const diffTxt = diffOk ? '&#x2705; Bate' : fmt(diffPend);
+        const originCards = [
+          '<div style="background:var(--purple-l);border-radius:6px;padding:.5rem;text-align:center">'
+          + '<div style="font-size:.65rem;color:var(--purple);font-weight:600;margin-bottom:2px">Pessoal</div>'
+          + '<div style="font-size:.88rem;font-weight:700;color:var(--purple)">' + fmt(tCamCartao) + '</div>'
+          + '<div style="font-size:.65rem;color:var(--purple);margin-top:2px">' + pCamPct + '% do total</div></div>',
+          '<div style="background:var(--teal-l);border-radius:6px;padding:.5rem;text-align:center">'
+          + '<div style="font-size:.65rem;color:var(--teal);font-weight:600;margin-bottom:2px">Pessoas</div>'
+          + '<div style="font-size:.88rem;font-weight:700;color:var(--teal)">' + fmt(tPesCartao) + '</div>'
+          + '<div style="font-size:.65rem;color:var(--teal);margin-top:2px">' + pPesPct + '% do total</div></div>'
+        ];
+        if (canAccessCelebrart()) {
+          originCards.push(
+            '<div style="background:var(--amber-l);border-radius:6px;padding:.5rem;text-align:center">'
+            + '<div style="font-size:.65rem;color:var(--amber);font-weight:600;margin-bottom:2px">Celebr&#39;art</div>'
+            + '<div style="font-size:.88rem;font-weight:700;color:var(--amber)">' + fmt(tCelCartao) + '</div>'
+            + '<div style="font-size:.65rem;color:var(--amber);margin-top:2px">' + pCelPct + '% do total</div></div>'
+          );
+        }
+        return '<div style="display:grid;grid-template-columns:repeat(' + originCards.length + ',1fr);gap:6px;margin-bottom:.875rem">'
+          + originCards.join('')
+          + '</div>'
+          + '<div style="background:var(--surface2);border-radius:8px;padding:.75rem;margin-bottom:.875rem">'
+          +   '<div style="font-size:.72rem;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:8px">Lançamentos vs faturas pendentes</div>'
+          +   '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;font-size:.78rem">'
+          +     '<div><div style="color:var(--text3);font-size:.68rem;margin-bottom:3px">Total lançado (cartões)</div>'
+          +       '<div style="font-weight:700;color:var(--text)">' + fmt(pendTotal) + '</div></div>'
+          +     '<div><div style="color:var(--text3);font-size:.68rem;margin-bottom:3px">Faturas pendentes</div>'
+          +       '<div style="font-weight:700;color:var(--amber)">' + fmt(totPendC) + '</div></div>'
+          +     '<div><div style="color:var(--text3);font-size:.68rem;margin-bottom:3px">Diferença</div>'
+          +       '<div style="font-weight:700;color:' + diffColor + '">' + diffTxt + '</div></div>'
+          +   '</div>'
+          + '</div>';
+      })()}
+  <div style="overflow-x:auto">
+        <table style="width:100%;border-collapse:collapse">
+          <thead><tr style="background:var(--surface2)">
+            <th style="padding:6px 8px;text-align:left;font-size:.72rem;color:var(--text3);font-weight:600">Cartão</th>
+            <th style="padding:6px 8px;text-align:right;font-size:.72rem;color:var(--text3);font-weight:600">Fatura</th>
+            <th style="padding:6px 8px;text-align:right;font-size:.72rem;color:var(--text3);font-weight:600">Pago</th>
+            <th style="padding:6px 8px;text-align:right;font-size:.72rem;color:var(--text3);font-weight:600">Falta</th>
+            <th style="padding:6px 8px;text-align:center;font-size:.72rem;color:var(--text3);font-weight:600">Status</th>
+          </thead>
+          <tbody>${cartRows}</tbody>
+          <tfoot><tr style="background:var(--surface2);font-weight:700">
+            <td style="padding:7px 8px;font-size:.82rem">TOTAL</td>
+            <td style="padding:7px 8px;text-align:right;font-size:.82rem;color:var(--red)">${fmt(totFaturas)}</td>
+            <td style="padding:7px 8px;text-align:right;font-size:.82rem;color:var(--green)">${fmt(totPagoC)}</td>
+            <td style="padding:7px 8px;text-align:right;font-size:.82rem;color:var(--amber)">${fmt(totPendC)}</td>
+            <td style="padding:7px 8px;text-align:center;font-size:.82rem">${pctPago}% quitado</td>
+          </tfoot>
+        </table>
+      </div>
+    </div>`;
+  })()}`;
+}
+
+// Expose all interactive functions to window
+window.chMonth=chMonth; window.loadHistoryMonth=loadHistoryMonth; window.editItem=editItem; window.editCartao=editCartao; window.setTab=setTab; window.togglePaid=togglePaid;
+window.deleteItem=deleteItem; window.deletePessoa=deletePessoa;
+window.openModal=openModal; window.closeModal=closeModal;
+window.confirmDelete=confirmDelete; window.saveModal=saveModal;
+window.renderConciliacao=renderConciliacao; window.deleteCartao=deleteCartao; window.render=render;
+window.loadData=loadData;
+
+
+// ── SHARE LINK FEATURE ────────────────────────────────────────────────────
+// Generates a public read-only link for a specific pessoa's debt details.
+// Data is stored in Firestore /extratos/{shareId} (public read).
+
+function buildExtratoData(nome, d) {
+  const p = d.pessoas[nome];
+  if (!p) return null;
+  const { year, month } = parseMonthKey(CUR);
+  const mesLabel = monthLabel(year, month);
+
+  // Build grouped items by cartao
+  const byC = {};
+  (p.items||[]).forEach(i => {
+    const k = cartaoKey(i.cartao);
+    const key = k || (i.cartao||'A combinar');
+    if (!byC[key]) byC[key] = [];
+    byC[key].push({
+      nome: i.name,
+      valor: i.val,
+      cartao: i.cartao || '',
+      dia: CARTAO_DIA[k] || null,
+      pago: i.pago || false,
+    });
+  });
+
+  const total    = sumCartao(p.items);
+  const pagoPes  = p.pagoPessoa || 0;
+  const falta    = Math.max(0, total - pagoPes);
+
+  return {
+    pessoa:    nome,
+    mes:       mesLabel,
+    geradoEm:  new Date().toISOString(),
+    total:     total,
+    pago:      pagoPes,
+    falta:     falta,
+    cartoes:   byC,
+    acombinar: (p.items||[]).filter(i => !cartaoKey(i.cartao) && i.cartao && i.cartao.toLowerCase() !== 'a combinar')
+                             .map(i => ({ nome: i.name, valor: i.val, cartao: i.cartao })),
+  };
+}
+
+async function gerarLinkCompartilhamento(nome) {
+  if (!window._db || !window._userId) { alert('Faça login primeiro.'); return; }
+  const d = D();
+  if (!d.pessoas[nome]) { alert('Pessoa não encontrada.'); return; }
+
+  try {
+    const share = buildExtratoData(nome, d);
+    const shareRef = window._db.collection('extratos').doc();
+    await shareRef.set(share);
+    const url = window.location.origin + window.location.pathname + '?extrato=' + shareRef.id;
+    document.getElementById('share-overlay').style.display = 'flex';
+    document.getElementById('share-url').value = url;
+    document.getElementById('share-name').textContent = nome;
+  } catch(e) {
+    console.error('Erro ao criar link de extrato:', e);
+    alert('Não foi possível criar o link de extrato: ' + e.message);
+  }
+}
+
+function copiarLink() {
+  const el = document.getElementById('share-url');
+  el.select(); el.setSelectionRange(0,9999);
+  document.execCommand('copy');
+  const btn = document.getElementById('btn-copy-link');
+  btn.textContent = '✓ Copiado!';
+  setTimeout(() => btn.textContent = '📋 Copiar link', 2000);
+}
+
+function fecharShareModal() {
+  document.getElementById('share-overlay').style.display = 'none';
+}
+
+// ── PUBLIC EXTRATO VIEW ───────────────────────────────────────────────────
+async function checkExtratoParam() {
+  const params = new URLSearchParams(window.location.search);
+  const encoded = params.get('extrato');
+  if (!encoded) return false;
+
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('extrato-view').style.display = 'block';
+  document.getElementById('extrato-loading').style.display = 'block';
+  document.getElementById('extrato-content').style.display = 'none';
+
+  try {
+    // Older links encoded a user UID and exposed a full monthly document.
+    let isLegacyUserLink = false;
+    try {
+      const parsed = JSON.parse(decodeURIComponent(atob(encoded)));
+      isLegacyUserLink = !!(parsed && parsed.uid && parsed.pessoa && parsed.mes);
+    } catch(e) {
+      // Opaque share IDs are not necessarily valid base64.
+    }
+    if (isLegacyUserLink) throw new Error('Este link antigo não é mais seguro. Gere um novo link de extrato.');
+
+    // Wait for Firebase ready
+    await new Promise(resolve => {
+      const check = () => window._db ? resolve() : setTimeout(check, 100);
+      check();
+    });
+
+    const snap = await window._db.collection('extratos').doc(encoded).get();
+    if (!snap.exists) throw new Error('Link inválido ou expirado.');
+    renderExtratoPublico(snap.data(), null, null, null);
+    return true;
+  } catch(e) {
+    document.getElementById('extrato-loading').innerHTML =
+      '<p style="color:#dc2626;text-align:center">⚠️ ' + e.message + '</p>';
+  }
+  return true;
+}
+
+function renderExtratoPublico(mesDataOrLegacy, pessoa, mes, uid) {
+  const fmtR = v => 'R$ ' + (v||0).toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2});
+  const el = document.getElementById('extrato-loading');
+
+  // Build data object: works for both new (live) and old (snapshot) format
+  let data;
+  if (pessoa && mesDataOrLegacy.pessoas) {
+    // New format: mesData from Firestore with all pessoas
+    const d   = mesDataOrLegacy;
+    const p   = d.pessoas[pessoa];
+    if (!p) {
+      el.innerHTML = '<p style="color:#dc2626;text-align:center">Pessoa não encontrada neste extrato.</p>';
+      return;
+    }
+
+    // Build cartoes map (same as buildExtratoData)
+    const byC = {};
+    (p.items||[]).forEach(i => {
+      // cartaoKey needs to be replicated here (we're in public view, no cartaoKey fn)
+      const CARTAO_KEYS = ['Nubank','Santander','Mercado Pago','PicPay','Renner','Riachuelo','Will Bank','CEA'];
+      const CARTAO_DIA_MAP = {'Nubank':16,'Santander':8,'Mercado Pago':10,'PicPay':10,'Renner':15,'Riachuelo':5,'Will Bank':5,'CEA':17};
+      const key = CARTAO_KEYS.find(k => (i.cartao||'').toLowerCase().includes(k.toLowerCase())) || null;
+      const grp = key || (i.cartao||'A combinar');
+      if (!byC[grp]) byC[grp] = [];
+      byC[grp].push({
+        nome:  i.name,
+        valor: i.val,
+        cartao: i.cartao || '',
+        dia:   CARTAO_DIA_MAP[key] || null,
+        pago:  i.pago || false,
+      });
+    });
+
+    const CARTAO_KEYS2 = ['Nubank','Santander','Mercado Pago','PicPay','Renner','Riachuelo','Will Bank','CEA'];
+    const total   = Object.entries(byC)
+      .filter(([k]) => CARTAO_KEYS2.some(c => k.toLowerCase().includes(c.toLowerCase())))
+      .reduce((s,[,items]) => s + items.reduce((a,i) => a+i.valor, 0), 0);
+    const pagoPes = p.pagoPessoa || 0;
+    const falta   = Math.max(0, total - pagoPes);
+
+    // Build pagamentos history from pagoPessoa (cumulative)
+    data = {
+      pessoa,
+      mes:       mes ? mes.replace('_',' ').replace(/(\w+) (\d+)/, (m,mo,yr) => mo.charAt(0).toUpperCase()+mo.slice(1)+' '+yr) : '',
+      geradoEm:  new Date().toISOString(),
+      total,
+      pago:      pagoPes,
+      falta,
+      cartoes:   byC,
+      acombinar: (p.items||[]).filter(i => {
+        const CARTAO_KEYS3 = ['Nubank','Santander','Mercado Pago','PicPay','Renner','Riachuelo','Will Bank','CEA'];
+        const k = CARTAO_KEYS3.find(c => (i.cartao||'').toLowerCase().includes(c.toLowerCase()));
+        return !k && i.cartao && i.cartao.toLowerCase() !== 'a combinar';
+      }).map(i => ({nome:i.name, valor:i.val, cartao:i.cartao})),
+      isLive: true,
+    };
+
+    // What Camilla owes to this pessoa:
+    // Items in fixas/credito whose cartao field contains the pessoa's name
+    const euDevoItems = [...(d.fixas||[]), ...(d.credito||[])].filter(i => {
+      const cartaoLower = (i.cartao||'').toLowerCase();
+      const nomeLower   = pessoa.toLowerCase();
+      // Match if cartao contains pessoa name AND is not a real cartao
+      const CARTAO_KEYS_CHECK = ['nubank','santander','mercado pago','picpay','renner','riachuelo','will bank','cea'];
+      const isRealCartao = CARTAO_KEYS_CHECK.some(c => cartaoLower.includes(c));
+      return !isRealCartao && cartaoLower.includes(nomeLower);
+    });
+    data.euDevo = euDevoItems.map(i => ({
+      nome:  i.name,
+      valor: i.val,
+      pago:  i.pago || false,
+      cartao: i.cartao || '',
+    }));
+
+    // Net balance
+    const euDevoTotal    = data.euDevo.reduce((s,i) => s + i.valor, 0);
+    const euDevoPago     = data.euDevo.filter(i => i.pago).reduce((s,i) => s + i.valor, 0);
+    const euDevoFalta    = euDevoTotal - euDevoPago;
+    const elesDevemFalta = data.falta;  // what they owe me minus what they paid
+    data.euDevoTotal  = euDevoTotal;
+    data.euDevoFalta  = euDevoFalta;
+    data.net = euDevoFalta - elesDevemFalta; // + = eu devo, - = eles devem
+
+  } else {
+    // Legacy snapshot format
+    data = mesDataOrLegacy;
+  }
+
+  let cartaoHTML = '';
+  Object.entries(data.cartoes || {}).forEach(([cartao, items]) => {
+    if (!items.length) return;
+    const CARTAO_KEYS4 = ['Nubank','Santander','Mercado Pago','PicPay','Renner','Riachuelo','Will Bank','CEA'];
+    const isReal = CARTAO_KEYS4.some(c => cartao.toLowerCase().includes(c.toLowerCase()));
+    if (!isReal) return; // skip a-combinar in this section
+    const tot = items.reduce((s,i) => s + i.valor, 0);
+    const pg  = items.filter(i=>i.pago).reduce((s,i) => s + i.valor, 0);
+    cartaoHTML += `
+      <div style="background:white;border:1px solid #e4e0f5;border-radius:12px;padding:.875rem;margin-bottom:.75rem">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.5rem">
+          <div>
+            <span style="font-weight:700;color:#1e1b3a;font-size:.95rem">💳 ${cartao}</span>
+            ${items[0]?.dia ? `<span style="font-size:.72rem;color:#9990c0;margin-left:8px">Vence dia ${items[0].dia}</span>` : ''}
+          </div>
+          <span style="font-weight:700;color:#dc2626">${fmtR(tot)}</span>
+        </div>
+        ${items.map(i=>`
+          <div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid #f0eeff;font-size:.82rem">
+            <span style="width:18px;height:18px;border-radius:4px;background:${i.pago?'#059669':'#e4e0f5'};
+              display:inline-flex;align-items:center;justify-content:center;font-size:.65rem;color:white;flex-shrink:0">
+              ${i.pago?'✓':''}
+            </span>
+            <span style="flex:1;color:#5b5680">${i.nome}</span>
+            <span style="font-weight:600;color:${i.pago?'#059669':'#1e1b3a'}">${fmtR(i.valor)}</span>
+          </div>`).join('')}
+        ${pg>0?`<div style="font-size:.72rem;color:#059669;margin-top:4px;text-align:right">${fmtR(pg)} já marcado pago</div>`:''}
+      </div>`;
+  });
+
+  // A combinar
+  let acombinarHTML = '';
+  if ((data.acombinar||[]).length > 0) {
+    acombinarHTML = `
+      <div style="background:#fef3c7;border:1px solid #fcd34d;border-radius:12px;padding:.875rem;margin-bottom:.75rem">
+        <div style="font-weight:700;color:#d97706;margin-bottom:.5rem">⚠️ A combinar</div>
+        ${data.acombinar.map(i=>`
+          <div style="display:flex;justify-content:space-between;font-size:.82rem;padding:4px 0;border-top:1px solid #fde68a">
+            <span style="color:#92400e">${i.nome}${i.cartao?' ('+i.cartao+')':''}</span>
+            <span style="font-weight:600;color:#d97706">${fmtR(i.valor)}</span>
+          </div>`).join('')}
+      </div>`;
+  }
+
+  // Net balance calculation (works for both live and legacy)
+  const euDevoFaltaR  = data.euDevoFalta  || 0;
+  const elesDevemFalt = data.falta         || 0;
+  const netBal        = euDevoFaltaR - elesDevemFalt; // + = eu devo, - = eles devem
+  const netAbs        = Math.abs(netBal);
+  const netOk         = netAbs < 0.01;
+
+  // eu devo section HTML
+  const euDevoHTML = (data.euDevo && data.euDevo.length > 0) ? `
+    <div style="background:white;border:1px solid #e4e0f5;border-radius:12px;padding:.875rem;margin-bottom:.75rem">
+      <div style="font-weight:700;color:#1e1b3a;font-size:.88rem;margin-bottom:.5rem">📋 O que a outra parte te deve</div>
+      ${data.euDevo.map(i=>`
+        <div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid #f0eeff;font-size:.82rem">
+          <span style="width:18px;height:18px;border-radius:4px;background:${i.pago?'#059669':'#e4e0f5'};
+            display:inline-flex;align-items:center;justify-content:center;font-size:.65rem;color:white;flex-shrink:0">
+            ${i.pago?'✓':''}
+          </span>
+          <span style="flex:1;color:#5b5680">${i.nome}</span>
+          <span style="font-weight:600;color:${i.pago?'#059669':'#dc2626'}">${fmtR(i.valor)}</span>
+        </div>`).join('')}
+      <div style="display:flex;justify-content:space-between;margin-top:6px;padding-top:6px;border-top:1px solid #e4e0f5;font-size:.82rem;font-weight:600">
+        <span style="color:#5b5680">Total que ela te deve</span>
+        <span style="color:#dc2626">${fmtR(data.euDevoTotal||0)}</span>
+      </div>
+      ${(data.euDevoFalta||0)<(data.euDevoTotal||0)?`<div style="font-size:.72rem;color:#059669;text-align:right;margin-top:2px">Já pagou: ${fmtR((data.euDevoTotal||0)-(data.euDevoFalta||0))}</div>`:''}
+    </div>` : '';
+
+  // Net balance card
+  let netHTML = '';
+  if ((data.euDevo && data.euDevo.length > 0) || data.falta > 0) {
+    let netLabel, netBg, netColor;
+    if (netOk) {
+      netLabel = '✅ Estamos quites — saldo zerado!';
+      netBg = '#d1fae5'; netColor = '#059669';
+    } else if (netBal > 0) {
+      netLabel = 'Saldo final: a outra parte te deve ' + fmtR(netAbs);
+      netBg = '#fee2e2'; netColor = '#dc2626';
+    } else {
+      netLabel = 'Saldo final: você ainda me deve ' + fmtR(netAbs);
+      netBg = '#fef3c7'; netColor = '#d97706';
+    }
+    netHTML = `<div style="border-radius:10px;padding:.875rem;margin-bottom:.75rem;background:${netBg};text-align:center">
+      <div style="font-size:.95rem;font-weight:700;color:${netColor}">${netLabel}</div>
+      ${!netOk?`<div style="font-size:.75rem;color:${netColor};margin-top:4px;opacity:.8">
+        ${netBal>0?'Eles te devem '+fmtR(elesDevemFalt)+' · a outra parte deve '+fmtR(euDevoFaltaR):
+                   'Você deve '+fmtR(elesDevemFalt)+' · a outra parte te deve '+fmtR(euDevoFaltaR)}
+      </div>`:''}
+    </div>`;
+  }
+
+  // Payment progress bar
+  const pct = data.total > 0 ? Math.min(100, Math.round(data.pago / data.total * 100)) : 0;
+  const pagamentoHTML = `
+    <div style="background:white;border:1px solid #e4e0f5;border-radius:12px;padding:.875rem;margin-bottom:.75rem">
+      <div style="font-weight:600;color:#1e1b3a;font-size:.88rem;margin-bottom:.75rem">💳 Situação do pagamento</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:.75rem">
+        <div style="background:#fee2e2;border-radius:8px;padding:.6rem;text-align:center">
+          <div style="font-size:.62rem;color:#dc2626;font-weight:600;text-transform:uppercase;margin-bottom:2px">Total</div>
+          <div style="font-weight:700;color:#dc2626;font-size:.88rem">${fmtR(data.total)}</div>
+        </div>
+        <div style="background:#d1fae5;border-radius:8px;padding:.6rem;text-align:center">
+          <div style="font-size:.62rem;color:#059669;font-weight:600;text-transform:uppercase;margin-bottom:2px">Pago</div>
+          <div style="font-weight:700;color:#059669;font-size:.88rem">${fmtR(data.pago)}</div>
+        </div>
+        <div style="background:${data.falta<=0?'#d1fae5':'#fef3c7'};border-radius:8px;padding:.6rem;text-align:center">
+          <div style="font-size:.62rem;color:${data.falta<=0?'#059669':'#d97706'};font-weight:600;text-transform:uppercase;margin-bottom:2px">Falta</div>
+          <div style="font-weight:700;color:${data.falta<=0?'#059669':'#d97706'};font-size:.88rem">${data.falta<=0?'✅':fmtR(data.falta)}</div>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:.68rem;color:#9990c0;margin-bottom:4px">
+        <span>Progresso do pagamento</span><span>${pct}% pago</span>
+      </div>
+      <div style="height:8px;background:#f0eeff;border-radius:4px;overflow:hidden">
+        <div style="width:${pct}%;height:100%;background:${pct>=100?'#059669':'#7c3aed'};border-radius:4px;transition:width .5s"></div>
+      </div>
+      ${data.falta<=0
+        ? '<div style="margin-top:.75rem;background:#d1fae5;border-radius:8px;padding:8px 12px;font-size:.82rem;font-weight:600;color:#059669;text-align:center">✅ Dívida quitada — obrigada!</div>'
+        : '<div style="margin-top:.75rem;font-size:.72rem;color:#9990c0;text-align:center">Atualizado automaticamente quando registrar um pagamento</div>'
+      }
+    </div>`;
+
+  el.style.display = 'none';
+  document.getElementById('extrato-content').innerHTML = `
+    <div style="text-align:center;margin-bottom:1.25rem">
+      <div style="font-size:1.75rem;margin-bottom:.25rem">💜</div>
+      <h2 style="color:#1e1b3a;font-size:1.15rem;font-weight:700;margin-bottom:.25rem">Olá, ${data.pessoa}!</h2>
+      <p style="color:#9990c0;font-size:.82rem">Extrato de ${data.mes}</p>
+      ${data.isLive?'<span style="font-size:.68rem;background:#d1fae5;color:#059669;padding:2px 8px;border-radius:20px;font-weight:600">🔴 Ao vivo</span>':''}
+    </div>
+    ${pagamentoHTML}
+    ${euDevoHTML}
+    ${netHTML}
+    <div style="font-size:.72rem;font-weight:600;color:#9990c0;text-transform:uppercase;letter-spacing:.05em;margin-bottom:.5rem">O que você me deve — por cartão</div>
+    ${cartaoHTML}
+    ${acombinarHTML}
+    <p style="font-size:.68rem;color:#c4bde8;text-align:center;margin-top:1rem">
+      ${data.isLive ? '🔄 Atualiza automaticamente a cada 30s' : 'Gerado em '+new Date(data.geradoEm).toLocaleDateString('pt-BR')}
+       • Controle Financeiro
+    </p>`;
+  document.getElementById('extrato-content').style.display = 'block';
+}
+
+
+
+window.gerarLinkCompartilhamento = gerarLinkCompartilhamento;
+window.copiarLink = copiarLink;
+window.fecharShareModal = fecharShareModal;
+window.checkExtratoParam = checkExtratoParam;
+
+// ══════════════════════════════════════════════════════════════════════════
+// FEATURE 2: Delete confirmation with undo toast
+// ══════════════════════════════════════════════════════════════════════════
+let _undoStack = null; // {snapshot, label}
+
+function deleteWithConfirm(type, id, pessoa) {
+  if (isHistoryMonth(CUR)) return;
+  if (type === 'celebrart' && !canAccessCelebrart()) return;
+  const d = D();
+  const match = i => String(i.id) === String(id);
+  const item =
+    type==='fixa'      ? d.fixas.find(match) :
+    type==='credito'   ? d.credito.find(match) :
+    type==='debito'    ? (d.debito||[]).find(match) :
+    type==='celebrart' ? d.celebrart.find(match) :
+    type==='pessoa'&&pessoa ? d.pessoas[pessoa]?.items.find(match) : null;
+  if (!item) return;
+
+  // Save undo snapshot (full STATE clone)
+  _undoStack = {
+    snapshot: JSON.parse(JSON.stringify(STATE)),
+    label: item.name
+  };
+
+  deleteItem(type, id, pessoa);
+  showUndoToast(item.name);
+}
+
+function showUndoToast(label) {
+  let t = document.getElementById('undo-toast');
+  if (!t) {
+    t = document.createElement('div');
+    t.id = 'undo-toast';
+    t.style.cssText = `position:fixed;bottom:80px;left:50%;transform:translateX(-50%);
+      background:#1e1b3a;color:white;border-radius:24px;padding:10px 18px;
+      font-size:.82rem;display:flex;align-items:center;gap:12px;
+      box-shadow:0 4px 20px rgba(0,0,0,.3);z-index:1500;transition:opacity .3s`;
+    document.body.appendChild(t);
+  }
+  clearTimeout(window._undoTimer);
+  t.innerHTML = `<span>🗑 "${label.substring(0,25)}" excluído</span>
+    <button onclick="undoDelete()" style="background:#7c3aed;border:none;color:white;
+      border-radius:12px;padding:3px 10px;cursor:pointer;font-size:.78rem;font-weight:600">
+      Desfazer</button>`;
+  t.style.opacity = '1';
+  t.style.display = 'flex';
+  window._undoTimer = setTimeout(() => {
+    t.style.opacity = '0';
+    setTimeout(() => t.style.display = 'none', 300);
+    _undoStack = null;
+  }, 5000);
+}
+
+function undoDelete() {
+  if (!_undoStack) return;
+  Object.assign(STATE, _undoStack.snapshot);
+  _undoStack = null;
+  const t = document.getElementById('undo-toast');
+  if (t) t.style.display = 'none';
+  clearTimeout(window._undoTimer);
+  saveData(); render();
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// FEATURE 3: Vencimento badge helper
+// ══════════════════════════════════════════════════════════════════════════
+function vencBadge(cartaoStr) {
+  const now = new Date();
+  const dia = now.getDate();
+  const mc = (cartaoStr||'').match(/dia\s*(\d+)/i);
+  if (!mc) return '';
+  const dueDay = parseInt(mc[1]);
+  const diff = dueDay - dia;
+  if (diff < 0 || diff > 7) return '';
+  if (diff <= 2)  return '<span style="background:#dc2626;color:white;font-size:.6rem;padding:1px 5px;border-radius:8px;margin-left:4px;font-weight:700">VENCE '+( diff===0?'HOJE':(diff===1?'AMANHÃ':'em '+diff+'d'))+'</span>';
+  return '<span style="background:#d97706;color:white;font-size:.6rem;padding:1px 5px;border-radius:8px;margin-left:4px;font-weight:700">'+diff+'d</span>';
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// FEATURE 7: Search / filter
+// ══════════════════════════════════════════════════════════════════════════
+let _searchQ = '';
+function setSearch(val) {
+  _searchQ = (val||'').toLowerCase().trim();
+  render();
+}
+function filterItems(arr) {
+  if (!_searchQ) return arr;
+  return arr.filter(i =>
+    (i.name||'').toLowerCase().includes(_searchQ) ||
+    (i.cartao||'').toLowerCase().includes(_searchQ) ||
+    String(i.val||'').includes(_searchQ)
+  );
+}
+function searchBarHTML() {
+  return `<div style="padding:.5rem .875rem .25rem;position:relative">
+    <input id="search-bar" type="search" value="${_searchQ}"
+      oninput="setSearch(this.value)"
+      placeholder="🔍 Buscar lançamento..."
+      style="width:100%;padding:.55rem .875rem;border:1.5px solid var(--border);border-radius:24px;
+        font-size:.82rem;color:var(--text);background:var(--surface);box-sizing:border-box;outline:none">
+    ${_searchQ?`<button onclick="setSearch('');document.getElementById('search-bar').value=''"
+      style="position:absolute;right:1.5rem;top:50%;transform:translateY(-50%);background:none;border:none;
+        color:var(--text3);cursor:pointer;font-size:1rem;padding:0">✕</button>`:''}
+  </div>`;
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// FEATURE 8: Notificações de vencimento
+// ══════════════════════════════════════════════════════════════════════════
+async function requestNotifPermission() {
+  // Safari iOS does not support Web Notifications — show friendly message
+  if (!('Notification' in window)) {
+    alert('Notificações não são suportadas neste browser.\n\nNo iPhone, use o Chrome ou adicione o app à tela inicial via Safari → Compartilhar → Adicionar à Tela de Início.');
+    return;
+  }
+  const perm = await Notification.requestPermission();
+  if (perm === 'granted') {
+    localStorage.setItem('notif_enabled', '1');
+    scheduleVencNotifs();
+    alert('✅ Notificações ativadas! Você receberá avisos de vencimento.');
+  } else if (perm === 'denied') {
+    alert('Notificações bloqueadas. Ative nas configurações do browser.');
+  }
+}
+
+function scheduleVencNotifs() {
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  const d = STATE[BASE_KEY];
+  if (!d) return;
+  const now = new Date();
+  const todayDay = now.getDate();
+
+  Object.entries(CARTAO_DIA).forEach(([cartao, dueDay]) => {
+    const diff = dueDay - todayDay;
+    if (diff < 0 || diff > 3) return;
+    const calculada = calcFaturas(d)[cartao] || 0;
+    const fatura = d.cartoes[cartao]?.faturaReal > 0
+      ? d.cartoes[cartao].faturaReal
+      : calculada;
+    if (fatura < 1) return;
+    const label = diff === 0 ? 'HOJE' : diff === 1 ? 'amanhã' : `em ${diff} dias`;
+    new Notification(`💳 ${cartao} vence ${label}`, {
+      body: `Fatura: R$ ${fatura.toLocaleString('pt-BR',{minimumFractionDigits:2})}`,
+      icon: '/favicon.svg',
+      tag: `venc-${cartao}`
+    });
+  });
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// FEATURE 12: Drag to reorder
+// ══════════════════════════════════════════════════════════════════════════
+let _dragSrc = null;
+
+function onDragStart(e, id, section, pessoa) {
+  _dragSrc = { id, section, pessoa };
+  e.dataTransfer.effectAllowed = 'move';
+  e.currentTarget.style.opacity = '.4';
+}
+function onDragEnd(e) { e.currentTarget.style.opacity = '1'; }
+function onDragOver(e) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; }
+
+function onDrop(e, targetId, section, pessoa) {
+  e.preventDefault();
+  if (section === 'celebrart' && !canAccessCelebrart()) return;
+  if (!_dragSrc || _dragSrc.id === targetId) return;
+  const d = D();
+  const arr =
+    section==='fixa'      ? d.fixas :
+    section==='credito'   ? d.credito :
+    section==='debito'    ? (d.debito||[]) :
+    section==='celebrart' ? d.celebrart :
+    (section==='pessoa' && pessoa) ? d.pessoas[pessoa]?.items : null;
+  if (!arr) return;
+  const fromIdx = arr.findIndex(i => String(i.id) === String(_dragSrc.id));
+  const toIdx   = arr.findIndex(i => String(i.id) === String(targetId));
+  if (fromIdx < 0 || toIdx < 0) return;
+  const [moved] = arr.splice(fromIdx, 1);
+  arr.splice(toIdx, 0, moved);
+  _dragSrc = null;
+  saveData(); render();
+}
+
+window.onDragStart        = onDragStart;
+window.onDragEnd          = onDragEnd;
+window.onDragOver         = onDragOver;
+window.onDrop             = onDrop;
+
+</script>
+<script type="module" src="/src/main.jsx"></script>
+
+<!-- Share link modal -->
+<div id="share-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:2000;align-items:center;justify-content:center;padding:1rem">
+  <div style="background:white;border-radius:16px;padding:1.5rem;width:100%;max-width:420px">
+    <h3 style="font-size:1rem;font-weight:700;margin-bottom:.25rem;color:#1e1b3a">🔗 Link de extrato</h3>
+    <p style="font-size:.82rem;color:#9990c0;margin-bottom:1rem">Envie este link para <strong id="share-name"></strong> ver o extrato dela.</p>
+    <div style="display:flex;gap:8px;margin-bottom:.75rem">
+      <input id="share-url" type="text" readonly style="flex:1;padding:.65rem .875rem;border:1.5px solid #e4e0f5;border-radius:8px;font-size:.78rem;color:#5b5680;background:#f8f7ff">
+      <button id="btn-copy-link" onclick="copiarLink()" style="padding:.65rem .875rem;background:#7c3aed;color:white;border:none;border-radius:8px;cursor:pointer;font-size:.82rem;font-weight:600;white-space:nowrap">📋 Copiar link</button>
+    </div>
+    <p style="font-size:.72rem;color:#9990c0;margin-bottom:.875rem">Este link mostra somente o extrato desta pessoa, como estava no momento da criação.</p>
+    <div style="display:flex;gap:8px">
+      <button onclick="fecharShareModal()" style="flex:1;padding:.65rem;border:1.5px solid #e4e0f5;border-radius:8px;cursor:pointer;font-size:.88rem;color:#5b5680;background:none">Fechar</button>
+      <button onclick="if(navigator.share)navigator.share({title:'Extrato '+document.getElementById('share-name').textContent,url:document.getElementById('share-url').value})"
+        style="flex:1;padding:.65rem;background:#059669;color:white;border:none;border-radius:8px;cursor:pointer;font-size:.88rem;font-weight:600">📤 Compartilhar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Public extrato view (shown when ?extrato= param present) -->
+<div id="extrato-view" style="display:none;min-height:100vh;background:#f5f3ff;padding:1rem">
+  <div style="max-width:480px;margin:0 auto">
+    <div style="background:#1e1b3a;border-radius:14px;padding:.875rem 1.1rem;margin-bottom:1rem;text-align:center">
+      <span style="color:white;font-weight:700;font-size:1rem">💜 Controle Financeiro</span>
+    </div>
+    <div id="extrato-loading" style="text-align:center;padding:3rem;color:#9990c0">⏳ Carregando extrato...</div>
+    <div id="extrato-content" style="display:none"></div>
+  </div>
+</div>
+
+</body>
+</html>

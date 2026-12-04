@@ -1,0 +1,265 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { test } from 'node:test';
+import vm from 'node:vm';
+
+const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+
+function runExtractedFunction(startText, endText, context = {}) {
+  const start = html.indexOf(startText);
+  const end = html.indexOf(endText, start);
+  assert.notEqual(start, -1, `Could not find ${startText}`);
+  assert.notEqual(end, -1, `Could not find ${endText}`);
+  vm.createContext(context);
+  vm.runInContext(html.slice(start, end), context);
+  return context;
+}
+
+function addInstallmentHelpers(context) {
+  const start = html.indexOf('function installmentOf(item) {');
+  const end = html.indexOf('function mkItem(', start);
+  assert.notEqual(start, -1);
+  assert.notEqual(end, -1);
+  vm.runInContext(html.slice(start, end), context);
+  return context;
+}
+
+test('advances installments and keeps recurring fixed expenses', () => {
+  let id = 0;
+  const context = runExtractedFunction('function advanceMonth(data) {', 'const PT_MONTHS =', {
+    uid: () => String(++id)
+  });
+  addInstallmentHelpers(context);
+  const december = {
+    fixas: [{id:'fixed',name:'Internet',val:20}],
+    credito: [{id:'installment',name:'Compra 1/3',val:10}],
+    debito: [],
+    celebrart: [],
+    pessoas: {},
+    cartoes: {}
+  };
+
+  const january = context.advanceMonth(december);
+  const february = context.advanceMonth(january);
+  const march = context.advanceMonth(february);
+
+  assert.equal(january.fixas[0].name, 'Internet');
+  assert.equal(february.fixas[0].name, 'Internet');
+  assert.equal(january.credito[0].name, 'Compra 2/3');
+  assert.equal(february.credito[0].name, 'Compra 3/3');
+  assert.equal(march.credito.length, 0);
+});
+
+test('propagates new installments and fixed expenses to every existing future month', () => {
+  let id = 0;
+  const state = {};
+  for (let month = 0; month < 5; month++) {
+    state[String(month)] = {fixas:[],credito:[],debito:[],celebrart:[],pessoas:{}};
+  }
+  const context = runExtractedFunction(
+    'function propagateNewItem(item, section, pessoa, previousItem) {',
+    'function repairCurrentForecasts()',
+    {STATE:state,CUR:'0',uid:()=>`new-${++id}`,monthOffset:key=>Number(key)}
+  );
+  addInstallmentHelpers(context);
+
+  context.propagateNewItem(
+    {id:'installment',_seriesId:'series-1',name:'Sofá 1/3',val:100,cartao:'Banco'},
+    'credito',
+    null
+  );
+  context.propagateNewItem(
+    {id:'fixed',_seriesId:'series-2',name:'Internet',val:50,cartao:''},
+    'fixa',
+    null
+  );
+
+  assert.deepEqual(state['1'].credito.map(item=>item.name), ['Sofá 2/3']);
+  assert.deepEqual(state['2'].credito.map(item=>item.name), ['Sofá 3/3']);
+  assert.equal(state['3'].credito.length, 0);
+  assert.deepEqual(state['4'].fixas.map(item=>item.name), ['Internet']);
+});
+
+test('backfills missing installments and removes obsolete future installments', () => {
+  let id = 0;
+  const state = {
+    '0': {fixas:[],credito:[{id:'p',_userAdded:true,name:'Mesa 1/2',val:70,cartao:'Banco'}],debito:[],celebrart:[],pessoas:{}},
+    '1': {fixas:[],credito:[],debito:[],celebrart:[],pessoas:{}},
+    '2': {fixas:[],credito:[{id:'old',name:'Mesa 3/2',val:70,cartao:'Banco'}],debito:[],celebrart:[],pessoas:{}}
+  };
+  const context = runExtractedFunction(
+    'function propagateNewItem(item, section, pessoa, previousItem) {',
+    'function repairCurrentForecasts()',
+    {STATE:state,CUR:'0',uid:()=>`new-${++id}`,monthOffset:key=>Number(key)}
+  );
+  addInstallmentHelpers(context);
+  const repaired = context.propagateNewItem(state['0'].credito[0], 'credito', null);
+
+  assert.equal(repaired, true);
+  assert.deepEqual(state['1'].credito.map(item=>item.name), ['Mesa 2/2']);
+  assert.equal(state['2'].credito.length, 0);
+});
+
+test('uses structured installment fields as the source of truth', () => {
+  let id = 0;
+  const context = runExtractedFunction(
+    'function advanceMonth(data) {',
+    'const PT_MONTHS =',
+    {uid:()=>`next-${++id}`}
+  );
+  addInstallmentHelpers(context);
+  const january = context.advanceMonth({
+    fixas:[],
+    credito:[{id:'p',name:'Sofá 1/5',val:100,parcelaAtual:2,parcelaTotal:3,mesInicio:'janeiro_2026'}],
+    debito:[],
+    celebrart:[],
+    pessoas:{},
+    cartoes:{}
+  });
+
+  assert.equal(january.credito[0].name, 'Sofá 3/3');
+  assert.equal(january.credito[0].parcelaAtual, 3);
+  assert.equal(january.credito[0].parcelaTotal, 3);
+  assert.equal(january.credito[0].mesInicio, 'janeiro_2026');
+});
+
+test('propagates structured installments even when the description has no X/Y suffix', () => {
+  let id = 0;
+  const state = {
+    '0': {fixas:[],credito:[],debito:[],celebrart:[],pessoas:{}},
+    '1': {fixas:[],credito:[],debito:[],celebrart:[],pessoas:{}},
+    '2': {fixas:[],credito:[],debito:[],celebrart:[],pessoas:{}}
+  };
+  const context = runExtractedFunction(
+    'function propagateNewItem(item, section, pessoa, previousItem) {',
+    'function repairCurrentForecasts()',
+    {STATE:state,CUR:'0',uid:()=>`new-${++id}`,monthOffset:key=>Number(key)}
+  );
+  addInstallmentHelpers(context);
+
+  context.propagateNewItem({
+    id:'purchase',_seriesId:'series-purchase',name:'Sofá',val:100,cartao:'Banco',
+    parcelaAtual:1,parcelaTotal:3,mesInicio:'janeiro_2026'
+  }, 'credito', null);
+
+  assert.equal(state['1'].credito[0].name, 'Sofá 2/3');
+  assert.equal(state['1'].credito[0].parcelaAtual, 2);
+  assert.equal(state['2'].credito[0].parcelaAtual, 3);
+  assert.equal(state['2'].credito[0].mesInicio, 'janeiro_2026');
+});
+
+test('migrates legacy installment labels into canonical fields and infers the start month', () => {
+  const context = runExtractedFunction(
+    'function monthKey(year, month) {',
+    '// Base month = current real month',
+    {PT_MONTHS:['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro']}
+  );
+  const helperStart = html.indexOf('function installmentOf(item) {');
+  const helperEnd = html.indexOf('function mkItem(', helperStart);
+  vm.runInContext(html.slice(helperStart, helperEnd), context);
+  const migrationStart = html.indexOf('function canonicalizeInstallments(data, monthKey) {');
+  const migrationEnd = html.indexOf('function advanceMonth(data) {', migrationStart);
+  vm.runInContext(html.slice(migrationStart, migrationEnd), context);
+  const data = {
+    fixas:[],
+    credito:[{id:'legacy',name:'Notebook 2/6',val:250}],
+    debito:[],
+    celebrart:[],
+    pessoas:{}
+  };
+
+  assert.equal(context.canonicalizeInstallments(data, 'janeiro_2026'), true);
+  assert.equal(data.credito[0].parcelaAtual, 2);
+  assert.equal(data.credito[0].parcelaTotal, 6);
+  assert.equal(data.credito[0].mesInicio, 'dezembro_2025');
+  assert.equal(context.canonicalizeInstallments(data, 'janeiro_2026'), false);
+});
+
+test('groups fixed, card, and debit expenses by category without counting reimbursements', () => {
+  const context = runExtractedFunction(
+    'const EXPENSE_CATEGORIES = [',
+    'function canonicalizeInstallments(data, monthKey) {'
+  );
+  const totals = context.expenseCategoryTotals({
+    fixas:[{val:100,categoria:'Moradia'},{val:40}],
+    credito:[{val:60,categoria:'Alimentação'}],
+    debito:[{val:15,categoria:'Alimentação'},{val:10,categoria:'Categoria removida'}],
+    pessoas:{Ana:{items:[{val:500,categoria:'Moradia'}]}},
+    celebrart:[{val:300,categoria:'Moradia'}]
+  });
+
+  assert.deepEqual(JSON.parse(JSON.stringify(totals)), [
+    ['Moradia',100],
+    ['Alimentação',75],
+    ['Outros',50]
+  ]);
+});
+
+test('migrates uncategorized expenses to Outros', () => {
+  const context = runExtractedFunction(
+    'const EXPENSE_CATEGORIES = [',
+    'function canonicalizeInstallments(data, monthKey) {'
+  );
+  const data = {
+    fixas:[{val:50}],
+    credito:[{val:30,categoria:'Categoria inválida'}],
+    debito:[{val:10,categoria:'Transporte'}]
+  };
+
+  assert.equal(context.canonicalizeExpenseCategories(data), true);
+  assert.equal(data.fixas[0].categoria, 'Outros');
+  assert.equal(data.credito[0].categoria, 'Outros');
+  assert.equal(data.debito[0].categoria, 'Transporte');
+  assert.equal(context.canonicalizeExpenseCategories(data), false);
+});
+
+test('calculates the monthly card invoice across all expense groups', () => {
+  const context = runExtractedFunction(
+    'function cartaoKey(c) {',
+    '// Calculates total committed limit per cartao:',
+    {celebrartItems:data=>data.celebrart||[]}
+  );
+  const invoice = context.calcFaturas({
+    cartoes:{Nubank:{}},
+    fixas:[{cartao:'Nubank dia 16',val:15}],
+    credito:[{cartao:'Nubank dia 16',val:20}],
+    celebrart:[{cartao:'Nubank dia 16',val:25}],
+    pessoas:{Ana:{items:[{cartao:'Nubank dia 16',val:40}]}}
+  });
+
+  assert.equal(invoice.Nubank, 100);
+});
+
+test('shows Celebr’art only to its authorized email address', () => {
+  const context = runExtractedFunction(
+    "const CELEBRART_EMAIL = 'camilataina30@gmail.com';",
+    'function prepareUserSession(user) {',
+    {window:{_userEmail:'CamilaTaina30@gmail.com'}}
+  );
+
+  assert.equal(context.canAccessCelebrart(), true);
+  context.window._userEmail = 'friend@example.com';
+  assert.equal(context.canAccessCelebrart(), false);
+});
+
+test('excludes Celebr’art from invoice totals for every other account', () => {
+  const context = runExtractedFunction(
+    "const CELEBRART_EMAIL = 'camilataina30@gmail.com';",
+    'function prepareUserSession(user) {',
+    {window:{_userEmail:'friend@example.com'}}
+  );
+  const calcStart = html.indexOf('function cartaoKey(c) {');
+  const calcEnd = html.indexOf('// Calculates total committed limit per cartao:', calcStart);
+  vm.runInContext(html.slice(calcStart, calcEnd), context);
+  const data = {
+    cartoes:{Nubank:{}},
+    fixas:[{cartao:'Nubank',val:15}],
+    credito:[{cartao:'Nubank',val:20}],
+    celebrart:[{cartao:'Nubank',val:25}],
+    pessoas:{Ana:{items:[{cartao:'Nubank',val:40}]}}
+  };
+
+  assert.equal(context.calcFaturas(data).Nubank, 75);
+  context.window._userEmail = 'camilataina30@gmail.com';
+  assert.equal(context.calcFaturas(data).Nubank, 100);
+});
