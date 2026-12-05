@@ -70,7 +70,7 @@ function shouldHandleAuthState(user, currentUser, isSignupInProgress) {
   return !isSignupInProgress && (user?.uid || null) === (currentUser?.uid || null);
 }
 
-function AuthScreen({notice, setNotice}) {
+function AuthScreen({notice, setNotice, onVerificationRequired}) {
   const [mode, setMode] = useState('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -86,17 +86,20 @@ function AuthScreen({notice, setNotice}) {
     try {
       if (mode === 'signup') {
         const credential = await auth.createUserWithEmailAndPassword(email.trim(), password);
+        setPassword('');
         try {
           await credential.user.sendEmailVerification(emailActionSettings);
         } catch (verificationError) {
-          await auth.signOut();
-          setNotice(authErrors[verificationError.code] || 'A conta foi criada, mas não foi possível enviar o link. Use Reenviar link para tentar novamente.');
+          onVerificationRequired(
+            credential.user.email || email.trim(),
+            authErrors[verificationError.code] || 'A conta foi criada, mas não foi possível enviar o link. Use Reenviar link para tentar novamente.'
+          );
           return;
         }
-        await auth.signOut();
-        setPassword('');
-        setMode('login');
-        setNotice('Conta criada. Confirme seu e-mail antes de entrar.');
+        onVerificationRequired(
+          credential.user.email || email.trim(),
+          'Enviamos o link de confirmação para seu e-mail. Verifique também a pasta de spam.'
+        );
       } else {
         const credential = await auth.signInWithEmailAndPassword(email.trim(), password);
         if (!credential.user.emailVerified) {
@@ -296,12 +299,24 @@ function App() {
   }
 
   if (new URLSearchParams(window.location.search).has('extrato')) return null;
-  if (status === 'signed-out') return <AuthScreen notice={authNotice} setNotice={setAuthNotice} />;
+  if (status === 'signed-out') {
+    return (
+      <AuthScreen
+        notice={authNotice}
+        setNotice={setAuthNotice}
+        onVerificationRequired={(email, notice) => {
+          setVerificationEmail(email);
+          setAuthNotice(notice);
+          setStatus('unverified');
+        }}
+      />
+    );
+  }
   if (status === 'unverified') {
     return (
       <div className="login-box">
         <h1>Confirme seu e-mail</h1>
-        <p>Sua conta precisa ser confirmada. O link foi enviado para {verificationEmail}; se não recebeu, solicite outro abaixo.</p>
+        <p>Sua conta precisa ser confirmada. Confira a mensagem enviada para <strong>{verificationEmail}</strong> e também a pasta de spam. Se o link não funcionar ou não chegar, solicite outro abaixo.</p>
         {authNotice && <p className="auth-notice" role="status">{authNotice}</p>}
         <button className="btn-login" onClick={checkVerification} disabled={verificationBusy}>Já confirmei meu e-mail</button>
         <button className="text-button" onClick={resendVerification} disabled={verificationBusy}>Reenviar link</button>

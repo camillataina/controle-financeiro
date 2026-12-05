@@ -235,13 +235,14 @@ test('migrates uncategorized expenses to Outros', () => {
   );
   const data = {
     fixas:[{val:50}],
-    credito:[{val:30,categoria:'Categoria inválida'}],
+    credito:[{val:30,categoria:'Categoria inválida'},{val:20,categoria:'Vestuário'}],
     debito:[{val:10,categoria:'Transporte'}]
   };
 
   assert.equal(context.canonicalizeExpenseCategories(data), true);
   assert.equal(data.fixas[0].categoria, 'Outros');
   assert.equal(data.credito[0].categoria, 'Outros');
+  assert.equal(data.credito[1].categoria, 'Vestuário');
   assert.equal(data.debito[0].categoria, 'Transporte');
   assert.equal(context.canonicalizeExpenseCategories(data), false);
 });
