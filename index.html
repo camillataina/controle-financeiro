@@ -54,6 +54,10 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
 .auth-notice{background:var(--purple-l);border-radius:8px;color:var(--purple);padding:.65rem .75rem;margin:.5rem 0;font-size:.82rem}
 .text-button{background:none;border:0;color:var(--purple);cursor:pointer;font-size:.85rem;margin:.5rem .25rem;padding:.4rem}
 .text-button:disabled{opacity:.55;cursor:wait}
+.notification-guide-copy{font-size:.82rem;line-height:1.5;color:var(--text2)}
+.notification-guide-copy p{margin:.5rem 0}
+.notification-guide-note{background:var(--amber-l);border-radius:8px;padding:.65rem .75rem;color:#92400e;font-size:.78rem;line-height:1.45;margin-top:.75rem}
+.notification-guide-status{font-size:.8rem;color:var(--red);margin-top:.65rem}
 .help-list{padding-left:1.2rem;margin:.5rem 0 0;color:var(--text2);font-size:.86rem;line-height:1.65}
 .help-list li{margin:.35rem 0}
 .help-faq{border-top:1px solid var(--border);padding:.75rem 0;color:var(--text2);font-size:.86rem}
@@ -385,8 +389,9 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
     </div>
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
       <div class="month-nav">
-                <button onclick="window.requestNotifPermission&&requestNotifPermission()"
+                <button onclick="window.openNotificationGuide&&openNotificationGuide()"
           title="Notificações de vencimento"
+          aria-label="Instruções dos lembretes de vencimento"
           style="background:none;border:none;cursor:pointer;padding:4px 8px;
             border-radius:8px;color:var(--text2);line-height:1;font-size:.85rem">🔔</button>
                 <button id="install-app" class="btn-add" onclick="window.installApp&&installApp()" style="display:none">Instalar app</button>
@@ -932,6 +937,7 @@ async function loadData(requestedUid) {
   if (generation !== _loadGeneration || uid !== window._userId) return false;
   render();
   if (typeof scheduleVencNotifs === 'function') scheduleVencNotifs();
+  if (typeof maybeShowNotificationGuide === 'function') maybeShowNotificationGuide();
   return true;
 }
 
@@ -3219,19 +3225,91 @@ function searchBarHTML() {
 // ══════════════════════════════════════════════════════════════════════════
 // FEATURE 8: Notificações de vencimento
 // ══════════════════════════════════════════════════════════════════════════
+function notificationGuideKey() {
+  return `notification-guide-seen-${window._userId}`;
+}
+
+function openNotificationGuide() {
+  const root = document.getElementById('modal-root');
+  if (!root) return;
+  const supportsNotifications = 'Notification' in window;
+  const permission = supportsNotifications ? Notification.permission : 'unsupported';
+  const actionLabel = permission === 'granted'
+    ? 'Verificar vencimentos agora'
+    : permission === 'default' ? 'Ativar lembretes' : 'Entendi';
+
+  root.innerHTML = `<div class="modal-overlay" role="presentation" onclick="if(event.target===this)closeNotificationGuide()">
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="notification-guide-title">
+      <h3 id="notification-guide-title">Lembretes de vencimento</h3>
+      <div class="notification-guide-copy">
+        <p>Ative as notificações para receber avisos de faturas próximas do vencimento.</p>
+        <p><strong>Android:</strong> toque em “Ativar lembretes” e permita as notificações. Se já bloqueou, habilite-as nas configurações do navegador.</p>
+        <p><strong>iPhone/iPad:</strong> requer iOS/iPadOS 16.4 ou posterior. No Safari, toque em Compartilhar → Adicionar à Tela de Início; abra pelo ícone e permita as notificações.</p>
+      </div>
+      <div class="notification-guide-note">
+        O app verifica vencimentos ao ser aberto. Sem envio por servidor, não há novos avisos enquanto ele estiver fechado.
+      </div>
+      <p id="notification-guide-status" class="notification-guide-status" role="status" hidden></p>
+      <div class="modal-btns">
+        <button class="btn-cancel" onclick="closeNotificationGuide()">Agora não</button>
+        <button id="notification-guide-action" class="btn-save" onclick="handleNotificationGuideAction()">${actionLabel}</button>
+      </div>
+    </section>
+  </div>`;
+}
+
+function closeNotificationGuide() {
+  if (window._userId) localStorage.setItem(notificationGuideKey(), '1');
+  const root = document.getElementById('modal-root');
+  if (root) root.innerHTML = '';
+}
+
+function maybeShowNotificationGuide() {
+  if (!window._userId) return;
+  if ('Notification' in window && Notification.permission === 'granted') return;
+  if (localStorage.getItem(notificationGuideKey()) === '1') return;
+  openNotificationGuide();
+}
+
+function handleNotificationGuideAction() {
+  if (!('Notification' in window) || Notification.permission === 'denied') {
+    closeNotificationGuide();
+    return;
+  }
+  if (Notification.permission === 'granted') {
+    closeNotificationGuide();
+    scheduleVencNotifs();
+    return;
+  }
+  requestNotifPermission();
+}
+
 async function requestNotifPermission() {
-  // Safari iOS does not support Web Notifications — show friendly message
   if (!('Notification' in window)) {
-    alert('Notificações não são suportadas neste browser.\n\nNo iPhone, use o Chrome ou adicione o app à tela inicial via Safari → Compartilhar → Adicionar à Tela de Início.');
+    const status = document.getElementById('notification-guide-status');
+    if (status) {
+      status.hidden = false;
+      status.textContent = 'Este navegador não oferece notificações. No iPhone/iPad, instale o app pela opção “Adicionar à Tela de Início” do Safari.';
+    }
     return;
   }
   const perm = await Notification.requestPermission();
   if (perm === 'granted') {
     localStorage.setItem('notif_enabled', '1');
+    closeNotificationGuide();
     scheduleVencNotifs();
-    alert('✅ Notificações ativadas! Você receberá avisos de vencimento.');
+    alert('Lembretes ativados. O app verificará os vencimentos quando for aberto.');
   } else if (perm === 'denied') {
-    alert('Notificações bloqueadas. Ative nas configurações do browser.');
+    const status = document.getElementById('notification-guide-status');
+    if (status) {
+      status.hidden = false;
+      status.textContent = 'Notificações bloqueadas. Ative-as nas configurações do navegador ou do celular.';
+    }
+    const action = document.getElementById('notification-guide-action');
+    if (action) {
+      action.textContent = 'Entendi';
+      action.onclick = closeNotificationGuide;
+    }
   }
 }
 
@@ -3251,11 +3329,20 @@ function scheduleVencNotifs() {
       : calculada;
     if (fatura < 1) return;
     const label = diff === 0 ? 'HOJE' : diff === 1 ? 'amanhã' : `em ${diff} dias`;
-    new Notification(`💳 ${cartao} vence ${label}`, {
+    const title = `💳 ${cartao} vence ${label}`;
+    const options = {
       body: `Fatura: R$ ${fatura.toLocaleString('pt-BR',{minimumFractionDigits:2})}`,
       icon: '/favicon.svg',
       tag: `venc-${cartao}`
-    });
+    };
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistration().then(registration => {
+        if (registration) return registration.showNotification(title, options);
+        new Notification(title, options);
+      }).catch(error => console.error('Falha ao mostrar lembrete de vencimento:', error));
+    } else {
+      new Notification(title, options);
+    }
   });
 }
 
