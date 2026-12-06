@@ -324,7 +324,7 @@ test('excludes Celebr’art from invoice totals for every other account', () => 
 
 test('builds a shared statement with the net settlement between the principal and the person', () => {
   const context = runExtractedFunction(
-    'function buildExtratoData(nome, d) {',
+    'function buildExtratoData(nome, d, monthKey = CUR) {',
     'async function gerarLinkCompartilhamento',
     {
       CUR:'dezembro_2026',
@@ -353,7 +353,7 @@ test('builds a shared statement with the net settlement between the principal an
 
 test('compensates paid items and marks mutual debts as settled in the shared statement', () => {
   const context = runExtractedFunction(
-    'function buildExtratoData(nome, d) {',
+    'function buildExtratoData(nome, d, monthKey = CUR) {',
     'async function gerarLinkCompartilhamento',
     {
       CUR:'dezembro_2026',
@@ -381,6 +381,107 @@ test('compensates paid items and marks mutual debts as settled in the shared sta
   ]);
 });
 
+test('refreshes only live statements owned by the user after month data is saved', async () => {
+  const updated = [];
+  const shares = [
+    {ownerUid:'alice',monthKey:'dezembro_2026',pessoa:'Ana'},
+    {ownerUid:'alice',monthKey:'janeiro_2027',pessoa:'Bob'},
+    {ownerUid:'alice',monthKey:'dezembro_2026',pessoa:'Removida'},
+    {ownerUid:'bob',monthKey:'dezembro_2026',pessoa:'Ana'}
+  ];
+  let queriedOwner;
+  const context = runExtractedFunction(
+    'async function syncLiveExtratos(userId) {',
+    'async function gerarLinkCompartilhamento',
+    {
+      window:{
+        _db:{
+          collection:name=>{
+            assert.equal(name,'extratos');
+            return {
+              where:(field,operator,value)=>{
+                assert.equal(field,'ownerUid');
+                assert.equal(operator,'==');
+                queriedOwner = value;
+                return {
+                  get:async()=>({
+                    forEach:callback=>shares.forEach((share,index)=>callback({
+                      data:()=>share,
+                      ref:{update:async data=>updated.push({index,data})}
+                    }))
+                  })
+                };
+              }
+            };
+          }
+        }
+      },
+      STATE:{
+        dezembro_2026:{pessoas:{Ana:{pagoPessoa:25}}},
+        janeiro_2027:{pessoas:{Bob:{pagoPessoa:50}}}
+      },
+      buildExtratoData:(pessoa,data,monthKey)=>({
+        pessoa,
+        mes:monthKey,
+        pago:data.pessoas[pessoa].pagoPessoa,
+        isLive:true
+      })
+    }
+  );
+
+  await context.syncLiveExtratos('alice');
+
+  assert.equal(queriedOwner,'alice');
+  assert.deepEqual(JSON.parse(JSON.stringify(updated)), [
+    {index:0,data:{pessoa:'Ana',mes:'dezembro_2026',pago:25,isLive:true,ownerUid:'alice',monthKey:'dezembro_2026'}},
+    {index:1,data:{pessoa:'Bob',mes:'janeiro_2027',pago:50,isLive:true,ownerUid:'alice',monthKey:'janeiro_2027'}}
+  ]);
+});
+
+test('subscribes to live statement changes and renders updated values', async () => {
+  let onUpdate;
+  const rendered = [];
+  const share = {pessoa:'Ana',isLive:true,ownerUid:'alice',monthKey:'dezembro_2026',pago:0};
+  const elements = {
+    'login-screen':{style:{}},
+    app:{style:{}},
+    'extrato-view':{style:{}},
+    'extrato-loading':{style:{}},
+    'extrato-content':{style:{}}
+  };
+  const context = runExtractedFunction(
+    'async function checkExtratoParam() {',
+    'function renderExtratoPublico(mesDataOrLegacy, pessoa, mes, uid) {',
+    {
+      window:{
+        location:{search:'?extrato=live-share'},
+        _db:{
+          collection:()=>({
+            doc:()=>({
+              get:async()=>({exists:true,data:()=>share}),
+              onSnapshot:callback=>{
+                onUpdate = callback;
+                return ()=>{};
+              }
+            })
+          })
+        }
+      },
+      URLSearchParams,
+      atob:value=>Buffer.from(value,'base64').toString('binary'),
+      document:{getElementById:id=>elements[id]},
+      renderExtratoPublico:data=>rendered.push(data)
+    }
+  );
+
+  assert.equal(await context.checkExtratoParam(),true);
+  onUpdate({exists:true,data:()=>({...share,pago:25})});
+
+  assert.equal(rendered.length,2);
+  assert.equal(rendered[0].pago,0);
+  assert.equal(rendered[1].pago,25);
+});
+
 test('renders both detailed debts and the net result safely in the public statement', () => {
   const loading = {style:{}};
   const content = {style:{}};
@@ -397,6 +498,7 @@ test('renders both detailed debts and the net result safely in the public statem
     pessoa:'Kayque',
     mes:'Dezembro 2026',
     geradoEm:'2026-12-06T12:00:00.000Z',
+    isLive:true,
     total:23.96,
     pago:0,
     falta:23.96,
@@ -428,6 +530,7 @@ test('renders both detailed debts and the net result safely in the public statem
   assert.match(html, /Detalhamento: a pessoa principal deve a você/);
   assert.match(html, /Detalhamento: você deve à pessoa principal/);
   assert.match(html, /A pessoa principal paga você R\$ 486,42/);
+  assert.match(html, /Ao vivo/);
   assert.match(html, /&lt;img src=x onerror=alert\(1\)&gt;/);
   assert.doesNotMatch(html, /<img src=x/);
 });

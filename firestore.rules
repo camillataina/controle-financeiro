@@ -12,7 +12,8 @@ service cloud.firestore {
             'pessoa', 'mes', 'geradoEm', 'total', 'pago', 'falta', 'cartoes', 'acombinar'
           ])
           && data.keys().hasOnly([
-            'pessoa', 'mes', 'geradoEm', 'total', 'pago', 'falta', 'cartoes', 'acombinar', 'acerto'
+            'pessoa', 'mes', 'geradoEm', 'total', 'pago', 'falta', 'cartoes', 'acombinar', 'acerto',
+            'ownerUid', 'monthKey', 'isLive'
           ])
           && data.pessoa is string
           && data.mes is string
@@ -22,6 +23,15 @@ service cloud.firestore {
           && data.falta is number
           && data.cartoes is map
           && data.acombinar is list
+          && (
+            !data.keys().hasAny(['ownerUid', 'monthKey', 'isLive'])
+            || (
+              data.keys().hasAll(['ownerUid', 'monthKey', 'isLive'])
+              && data.ownerUid is string
+              && data.monthKey is string
+              && data.isLive == true
+            )
+          )
           && (!data.keys().hasAny(['acerto']) || (
             data.acerto is map
             && data.acerto.keys().hasAll([
@@ -39,9 +49,21 @@ service cloud.firestore {
           ));
       }
 
-      allow read: if hasSafeShareFields(resource.data);
-      allow create: if request.auth != null && hasSafeShareFields(request.resource.data);
-      allow update, delete: if false;
+      allow get: if hasSafeShareFields(resource.data);
+      allow list: if request.auth != null && resource.data.ownerUid == request.auth.uid;
+      allow create: if request.auth != null
+        && hasSafeShareFields(request.resource.data)
+        && (
+          !request.resource.data.keys().hasAny(['ownerUid'])
+          || request.resource.data.ownerUid == request.auth.uid
+        );
+      allow update: if request.auth != null
+        && resource.data.ownerUid == request.auth.uid
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.monthKey == resource.data.monthKey
+        && request.resource.data.pessoa == resource.data.pessoa
+        && hasSafeShareFields(request.resource.data);
+      allow delete: if false;
     }
   }
 }

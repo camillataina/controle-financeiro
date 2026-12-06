@@ -1168,6 +1168,14 @@ function saveData(immediate) {
       await window._db.collection('users').doc(userId)
         .collection('dados').doc('meta').set({ __nextId: nextId });
       await Promise.all(saves);
+      try {
+        await syncLiveExtratos(userId);
+      } catch(e) {
+        setBadge('err');
+        console.error('Dados salvos, mas não foi possível atualizar os extratos ao vivo:', e);
+        alert('Os dados foram salvos, mas não foi possível atualizar os extratos ao vivo: ' + e.message);
+        return;
+      }
       setBadge('saved');
       console.log('Salvo:', keysToSave);
     } catch(e) {
@@ -2860,10 +2868,10 @@ window.loadData=loadData;
 // Generates a public read-only link for a specific pessoa's debt details.
 // Data is stored in Firestore /extratos/{shareId} (public read).
 
-function buildExtratoData(nome, d) {
+function buildExtratoData(nome, d, monthKey = CUR) {
   const p = d.pessoas[nome];
   if (!p) return null;
-  const { year, month } = parseMonthKey(CUR);
+  const { year, month } = parseMonthKey(monthKey);
   const mesLabel = monthLabel(year, month);
 
   // Build grouped items by cartao
@@ -2905,6 +2913,7 @@ function buildExtratoData(nome, d) {
     pessoa:    nome,
     mes:       mesLabel,
     geradoEm:  new Date().toISOString(),
+    isLive:    true,
     total:     total,
     pago:      pagoPes,
     falta:     falta,
@@ -2927,13 +2936,42 @@ function buildExtratoData(nome, d) {
   };
 }
 
+async function syncLiveExtratos(userId) {
+  const snapshot = await window._db.collection('extratos')
+    .where('ownerUid', '==', userId)
+    .get();
+  const updates = [];
+
+  snapshot.forEach(doc => {
+    const share = doc.data();
+    const monthData = STATE[share.monthKey];
+    if (share.ownerUid !== userId || !share.monthKey || !share.pessoa ||
+        !monthData || !monthData.pessoas || !monthData.pessoas[share.pessoa]) return;
+
+    const latest = buildExtratoData(share.pessoa, monthData, share.monthKey);
+    if (latest) {
+      updates.push(doc.ref.update({
+        ...latest,
+        ownerUid: userId,
+        monthKey: share.monthKey,
+      }));
+    }
+  });
+
+  await Promise.all(updates);
+}
+
 async function gerarLinkCompartilhamento(nome) {
   if (!window._db || !window._userId) { alert('Faça login primeiro.'); return; }
   const d = D();
   if (!d.pessoas[nome]) { alert('Pessoa não encontrada.'); return; }
 
   try {
-    const share = buildExtratoData(nome, d);
+    const share = {
+      ...buildExtratoData(nome, d, CUR),
+      ownerUid: window._userId,
+      monthKey: CUR,
+    };
     const shareRef = window._db.collection('extratos').doc();
     await shareRef.set(share);
     const url = window.location.origin + window.location.pathname + '?extrato=' + shareRef.id;
@@ -2991,9 +3029,22 @@ async function checkExtratoParam() {
       check();
     });
 
-    const snap = await window._db.collection('extratos').doc(encoded).get();
+    const shareRef = window._db.collection('extratos').doc(encoded);
+    const snap = await shareRef.get();
     if (!snap.exists) throw new Error('Link inválido ou expirado.');
-    renderExtratoPublico(snap.data(), null, null, null);
+    const share = snap.data();
+    renderExtratoPublico(share, null, null, null);
+    if (share.isLive && share.ownerUid && share.monthKey) {
+      if (typeof window._extratoUnsubscribe === 'function') window._extratoUnsubscribe();
+      window._extratoUnsubscribe = shareRef.onSnapshot((updatedSnap) => {
+        if (updatedSnap.exists) renderExtratoPublico(updatedSnap.data(), null, null, null);
+      }, error => {
+        console.error('Erro ao acompanhar extrato ao vivo:', error);
+        const content = document.getElementById('extrato-content');
+        if (content) content.insertAdjacentHTML('afterbegin',
+          '<p style="color:#d97706;text-align:center;font-size:.78rem">Não foi possível atualizar este extrato ao vivo. Os valores exibidos podem estar desatualizados.</p>');
+      });
+    }
     return true;
   } catch(e) {
     document.getElementById('extrato-loading').innerHTML =

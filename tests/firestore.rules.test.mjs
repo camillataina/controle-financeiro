@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { after, before, test } from 'node:test';
 import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebase/rules-unit-testing';
-import { deleteDoc, doc, getDoc, setDoc } from 'firebase/firestore';
+import { collection, deleteDoc, doc, getDoc, getDocs, query, setDoc, updateDoc, where } from 'firebase/firestore';
 
 const projectId = 'demo-controle-financeiro';
 const rules = await readFile(new URL('../firestore.rules', import.meta.url), 'utf8');
@@ -88,4 +88,43 @@ test('allows only the bounded bilateral settlement fields in share snapshots', a
     ...share,
     acerto:{...share.acerto, principalItens:'Conta'}
   }));
+});
+
+test('allows anonymous live reads and owner-only updates without changing share identity', async () => {
+  const owner = testEnv.authenticatedContext('alice', {email:'alice@example.com'}).firestore();
+  const otherUser = testEnv.authenticatedContext('bob', {email:'bob@example.com'}).firestore();
+  const anonymous = testEnv.unauthenticatedContext().firestore();
+  const liveShare = {
+    pessoa:'Ana',
+    mes:'Dezembro 2026',
+    geradoEm:'2026-12-06T12:00:00.000Z',
+    total:100,
+    pago:0,
+    falta:100,
+    cartoes:{Nubank:[{nome:'Compra',valor:100,pago:false}]},
+    acombinar:[],
+    ownerUid:'alice',
+    monthKey:'dezembro_2026',
+    isLive:true
+  };
+  const share = doc(owner, 'extratos/live-share');
+
+  await assertSucceeds(setDoc(share, liveShare));
+  assert.equal((await assertSucceeds(getDoc(doc(anonymous, 'extratos/live-share')))).data().isLive, true);
+  assert.equal((await assertSucceeds(getDocs(query(
+    collection(owner, 'extratos'),
+    where('ownerUid', '==', 'alice')
+  )))).size, 1);
+  await assertFails(getDocs(query(
+    collection(otherUser, 'extratos'),
+    where('ownerUid', '==', 'alice')
+  )));
+  await assertSucceeds(updateDoc(share, {
+    pago:40,
+    falta:60,
+    cartoes:{Nubank:[{nome:'Compra',valor:100,pago:true}]}
+  }));
+  await assertFails(updateDoc(doc(otherUser, 'extratos/live-share'), {pago:50,falta:50}));
+  await assertFails(updateDoc(share, {ownerUid:'bob'}));
+  await assertFails(updateDoc(share, {monthKey:'janeiro_2027'}));
 });
