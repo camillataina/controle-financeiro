@@ -225,7 +225,7 @@ function App() {
         setLoadError('');
         setAuthNotice('');
         setVerificationEmail('');
-        document.title = '⏳ Controle Financeiro';
+        document.title = '💜 Controle Financeiro';
         loginScreen.style.display = 'flex';
         app.style.display = 'none';
         window.prepareUserSession(user);
@@ -241,7 +241,7 @@ function App() {
         } catch (error) {
           if (revision !== authRevision) return;
           loginScreen.style.display = 'flex';
-          document.title = '⚠️ Erro | Controle Financeiro';
+          document.title = 'Erro | Controle Financeiro';
           setLoadError(error.message);
           setStatus('error');
         }

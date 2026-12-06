@@ -297,3 +297,55 @@ test('excludes Celebr’art from invoice totals for every other account', () => 
   context.window._userEmail = 'camilataina30@gmail.com';
   assert.equal(context.calcFaturas(data).Nubank, 100);
 });
+
+test('builds a shared statement with the net settlement between the principal and the person', () => {
+  const context = runExtractedFunction(
+    'function buildExtratoData(nome, d) {',
+    'async function gerarLinkCompartilhamento',
+    {
+      CUR:'dezembro_2026',
+      CARTAO_DIA:{},
+      parseMonthKey:()=>({year:2026,month:12}),
+      monthLabel:()=> 'Dezembro 2026',
+      cartaoKey:card=>/nubank|santander|mercado pago|picpay|renner|riachuelo|will|cea/i.test(card||'') ? 'real' : '',
+      sumCartao:items=>items.reduce((sum,item)=>sum+(/nubank|santander|mercado pago|picpay|renner|riachuelo|will|cea/i.test(item.cartao||'') ? item.val : 0),0)
+    }
+  );
+  const share = context.buildExtratoData('Kayque', {
+    pessoas:{Kayque:{items:[{name:'Compra',val:23.96,cartao:'Nubank'}],pagoPessoa:0}},
+    fixas:[{name:'Conta',val:510.38,cartao:'Kayque'}],
+    credito:[],
+  });
+
+  assert.equal(share.falta, 23.96);
+  assert.equal(share.acerto.principalTotal, 510.38);
+  assert.equal(share.acerto.principalFalta, 510.38);
+  assert.equal(share.acerto.saldo, 486.42);
+  assert.equal(share.acerto.pagador, 'principal');
+});
+
+test('compensates paid items and marks mutual debts as settled in the shared statement', () => {
+  const context = runExtractedFunction(
+    'function buildExtratoData(nome, d) {',
+    'async function gerarLinkCompartilhamento',
+    {
+      CUR:'dezembro_2026',
+      CARTAO_DIA:{},
+      parseMonthKey:()=>({year:2026,month:12}),
+      monthLabel:()=> 'Dezembro 2026',
+      cartaoKey:card=>/nubank|santander|mercado pago|picpay|renner|riachuelo|will|cea/i.test(card||'') ? 'real' : '',
+      sumCartao:items=>items.reduce((sum,item)=>sum+(/nubank|santander|mercado pago|picpay|renner|riachuelo|will|cea/i.test(item.cartao||'') ? item.val : 0),0)
+    }
+  );
+  const share = context.buildExtratoData('Kayque', {
+    pessoas:{Kayque:{items:[{name:'Compra',val:40,cartao:'Nubank'}],pagoPessoa:10}},
+    fixas:[{name:'Conta',val:20,cartao:'Kayque',pago:true}],
+    credito:[{name:'Outra conta',val:10,cartao:'Kayque'}],
+  });
+
+  assert.equal(share.acerto.principalTotal, 30);
+  assert.equal(share.acerto.principalPago, 20);
+  assert.equal(share.acerto.principalFalta, 10);
+  assert.equal(share.acerto.saldo, -20);
+  assert.equal(share.acerto.pagador, 'pessoa');
+});

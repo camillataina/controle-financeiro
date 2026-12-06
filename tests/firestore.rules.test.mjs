@@ -57,3 +57,30 @@ test('allows anonymous reads only for authenticated safe share snapshots', async
   await assertFails(setDoc(doc(owner, 'extratos/extra-field'), {...snapshot, uid:'alice'}));
   await assertFails(deleteDoc(share));
 });
+
+test('allows only the bounded bilateral settlement fields in share snapshots', async () => {
+  const owner = testEnv.authenticatedContext('alice', {email:'alice@example.com'}).firestore();
+  const share = {
+    pessoa:'Kayque',
+    mes:'Dezembro 2026',
+    geradoEm:'2026-12-04T12:00:00.000Z',
+    total:23.96,
+    pago:0,
+    falta:23.96,
+    cartoes:{Nubank:[]},
+    acombinar:[],
+    acerto:{
+      principalTotal:510.38,
+      principalPago:0,
+      principalFalta:510.38,
+      saldo:486.42,
+      pagador:'principal'
+    }
+  };
+
+  await assertSucceeds(setDoc(doc(owner, 'extratos/settlement-share'), share));
+  await assertFails(setDoc(doc(owner, 'extratos/invalid-settlement-share'), {
+    ...share,
+    acerto:{...share.acerto, uid:'alice'}
+  }));
+});

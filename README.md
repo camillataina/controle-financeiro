@@ -28,7 +28,7 @@ npm run dev
 
 5. Cada cadastro começa com dados vazios. Os registros existentes continuam na conta Firebase que os criou.
 6. Os dados da aba Celebr’art, dos resumos e das comparações relacionados a ela são exibidos somente para `camilataina30@gmail.com`.
-7. Links de extrato são instantâneos públicos somente dos dados da pessoa escolhida. Links antigos que permitiam acesso ao documento mensal completo são recusados.
+7. Links de extrato são instantâneos públicos somente dos dados da pessoa escolhida e do acerto líquido entre ela e a conta principal. Links antigos que permitiam acesso ao documento mensal completo são recusados.
 
 ## Parcelas e recorrências
 
@@ -42,7 +42,7 @@ Despesas fixas, compras de crédito e lançamentos de débito/Pix/à vista podem
 
 O site publicado no Netlify oferece instalação como PWA em navegadores compatíveis. O cache local contém somente o app-shell e arquivos estáticos, nunca dados financeiros; consultar e sincronizar informações ainda exige conexão. Os lembretes atuais dependem de permissões e do app aberto. Push em segundo plano não está configurado.
 
-A aba **Ajuda** no app explica o uso de despesas, parcelas, privacidade e instalação para novos usuários.
+A central **Ajuda**, acessível pela interrogação vermelha no cabeçalho, explica o que cadastrar em cada aba, como acompanhar pagamentos e como usar a conciliação, além de reunir orientações de privacidade, instalação e solução de dúvidas.
 
 ## Netlify
 
