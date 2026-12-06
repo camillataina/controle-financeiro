@@ -1838,17 +1838,18 @@ function renderAjuda() {
         <summary> Pessoas</summary>
         <p>Adicione cada pessoa que precisa reembolsar você e registre aqui as despesas dela feitas nos seus cartões. Escolha o cartão correto para o valor entrar no total a receber; itens marcados como “A combinar” ou sem um cartão reconhecido aparecem separados e não entram nesse total. Use <strong>Registrar pagamento</strong> quando receber dinheiro. <strong>Enviar extrato</strong> cria um link com o resumo e o acerto líquido entre vocês; qualquer pessoa com o link poderá vê-lo.</p>
       </details>
-      <details class="help-faq">
-        <summary> Celebr'art</summary>
-        <p>Área para acompanhar o caixa e as despesas da Celebr'art. Informe o saldo disponível em <strong>✎ Editar caixa</strong> e cadastre cada despesa por cartão, com valor e parcelas quando necessário. A aba é exibida somente para a conta autorizada; se não aparecer, os dados não estão disponíveis para essa conta.</p>
-      </details>
+      ${canAccessCelebrart() ? `
+        <details class="help-faq">
+          <summary> Celebr'art</summary>
+          <p>Área para acompanhar o caixa e as despesas da Celebr'art. Informe o saldo disponível em <strong>✎ Editar caixa</strong> e cadastre cada despesa por cartão, com valor e parcelas quando necessário.</p>
+        </details>` : ''}
       <details class="help-faq">
         <summary> Cartões</summary>
         <p>Cadastre cada cartão com o nome usado nos lançamentos, limite e dia de vencimento. Informe também a <strong>fatura real</strong> consultada no banco para compará-la com as despesas cadastradas. Nesta aba você acompanha o limite comprometido e pode registrar pagamento parcial ou marcar a fatura como paga.</p>
       </details>
       <details class="help-faq">
         <summary> Conciliação</summary>
-        <p>Não é uma tela de cadastro: compara os lançamentos associados a cada cartão com a fatura real informada em Cartões. Se a fatura for maior, confira se faltam compras em Meu orçamento, Pessoas ou Celebr'art; se os lançamentos forem maiores, procure duplicidades ou valores incorretos. Ajuste os dados na aba de origem e volte para conferir.</p>
+        <p>Não é uma tela de cadastro: compara os lançamentos associados a cada cartão com a fatura real informada em Cartões. Se a fatura for maior, confira se faltam compras em Meu orçamento, Pessoas${canAccessCelebrart() ? " ou Celebr'art" : ''}; se os lançamentos forem maiores, procure duplicidades ou valores incorretos. Ajuste os dados na aba de origem e volte para conferir.</p>
       </details>
       <details class="help-faq">
         <summary> Navegação entre meses</summary>
@@ -2884,16 +2885,19 @@ function buildExtratoData(nome, d) {
   const pagoPes  = p.pagoPessoa || 0;
   const falta    = Math.max(0, total - pagoPes);
   const nomeNormalizado = nome.trim().toLowerCase();
-  const dividasPrincipais = [...(d.fixas || []), ...(d.credito || [])].filter(i => {
-    const credor = (i.cartao || '').trim().toLowerCase();
-    return credor === nomeNormalizado && !cartaoKey(i.cartao);
+  const dividasPrincipais = [
+    ...(d.fixas || []).map(item => ({item, origem:'fixa'})),
+    ...(d.credito || []).map(item => ({item, origem:'credito'})),
+  ].filter(({item}) => {
+    const credor = (item.cartao || '').trim().toLowerCase();
+    return credor === nomeNormalizado && !cartaoKey(item.cartao);
   });
   const centavos = valor => {
     const numero = Number(valor);
     return Number.isFinite(numero) ? Math.round(numero * 100) : 0;
   };
-  const principalTotalCentavos = dividasPrincipais.reduce((s, i) => s + centavos(i.val), 0);
-  const principalPagoCentavos = dividasPrincipais.reduce((s, i) => s + (i.pago ? centavos(i.val) : 0), 0);
+  const principalTotalCentavos = dividasPrincipais.reduce((s, {item}) => s + centavos(item.val), 0);
+  const principalPagoCentavos = dividasPrincipais.reduce((s, {item}) => s + (item.pago ? centavos(item.val) : 0), 0);
   const principalFaltaCentavos = Math.max(0, principalTotalCentavos - principalPagoCentavos);
   const saldoCentavos = principalFaltaCentavos - centavos(falta);
 
@@ -2911,6 +2915,12 @@ function buildExtratoData(nome, d) {
       principalFalta: principalFaltaCentavos / 100,
       saldo: saldoCentavos / 100,
       pagador: saldoCentavos > 0 ? 'principal' : saldoCentavos < 0 ? 'pessoa' : 'quitado',
+      principalItens: dividasPrincipais.map(({item, origem}) => ({
+        nome: String(item.name || ''),
+        valor: centavos(item.val) / 100,
+        pago: Boolean(item.pago),
+        origem,
+      })),
     },
     acombinar: (p.items||[]).filter(i => !cartaoKey(i.cartao) && i.cartao && i.cartao.toLowerCase() !== 'a combinar')
                              .map(i => ({ nome: i.name, valor: i.val, cartao: i.cartao })),
@@ -2993,7 +3003,18 @@ async function checkExtratoParam() {
 }
 
 function renderExtratoPublico(mesDataOrLegacy, pessoa, mes, uid) {
-  const fmtR = v => 'R$ ' + (v||0).toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2});
+  const fmtR = value => {
+    const amount = Number(value);
+    return 'R$ ' + (Number.isFinite(amount) ? amount : 0)
+      .toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2});
+  };
+  const escapeHTML = value => String(value == null ? '' : value).replace(/[&<>"']/g, char => ({
+    '&':'&amp;',
+    '<':'&lt;',
+    '>':'&gt;',
+    '"':'&quot;',
+    "'":'&#39;',
+  }[char]));
   const el = document.getElementById('extrato-loading');
 
   // Build data object: works for both new (live) and old (snapshot) format
@@ -3079,6 +3100,7 @@ function renderExtratoPublico(mesDataOrLegacy, pessoa, mes, uid) {
     // Legacy snapshot format
     data = mesDataOrLegacy;
   }
+  const pessoaLabel = escapeHTML(data.pessoa || '');
 
   let cartaoHTML = '';
   Object.entries(data.cartoes || {}).forEach(([cartao, items]) => {
@@ -3092,7 +3114,7 @@ function renderExtratoPublico(mesDataOrLegacy, pessoa, mes, uid) {
       <div style="background:white;border:1px solid #e4e0f5;border-radius:12px;padding:.875rem;margin-bottom:.75rem">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.5rem">
           <div>
-            <span style="font-weight:700;color:#1e1b3a;font-size:.95rem"> ${cartao}</span>
+            <span style="font-weight:700;color:#1e1b3a;font-size:.95rem"> ${escapeHTML(cartao)}</span>
             ${items[0]?.dia ? `<span style="font-size:.72rem;color:#9990c0;margin-left:8px">Vence dia ${items[0].dia}</span>` : ''}
           </div>
           <span style="font-weight:700;color:#dc2626">${fmtR(tot)}</span>
@@ -3103,7 +3125,7 @@ function renderExtratoPublico(mesDataOrLegacy, pessoa, mes, uid) {
               display:inline-flex;align-items:center;justify-content:center;font-size:.65rem;color:white;flex-shrink:0">
               ${i.pago?'✓':''}
             </span>
-            <span style="flex:1;color:#5b5680">${i.nome}</span>
+            <span style="flex:1;color:#5b5680">${escapeHTML(i.nome)}</span>
             <span style="font-weight:600;color:${i.pago?'#059669':'#1e1b3a'}">${fmtR(i.valor)}</span>
           </div>`).join('')}
         ${pg>0?`<div style="font-size:.72rem;color:#059669;margin-top:4px;text-align:right">${fmtR(pg)} já marcado pago</div>`:''}
@@ -3118,7 +3140,7 @@ function renderExtratoPublico(mesDataOrLegacy, pessoa, mes, uid) {
         <div style="font-weight:700;color:#d97706;margin-bottom:.5rem"> A combinar</div>
         ${data.acombinar.map(i=>`
           <div style="display:flex;justify-content:space-between;font-size:.82rem;padding:4px 0;border-top:1px solid #fde68a">
-            <span style="color:#92400e">${i.nome}${i.cartao?' ('+i.cartao+')':''}</span>
+            <span style="color:#92400e">${escapeHTML(i.nome)}${i.cartao?' ('+escapeHTML(i.cartao)+')':''}</span>
             <span style="font-weight:600;color:#d97706">${fmtR(i.valor)}</span>
           </div>`).join('')}
       </div>`;
@@ -3141,7 +3163,7 @@ function renderExtratoPublico(mesDataOrLegacy, pessoa, mes, uid) {
             display:inline-flex;align-items:center;justify-content:center;font-size:.65rem;color:white;flex-shrink:0">
             ${i.pago?'✓':''}
           </span>
-          <span style="flex:1;color:#5b5680">${i.nome}</span>
+          <span style="flex:1;color:#5b5680">${escapeHTML(i.nome)}</span>
           <span style="font-weight:600;color:${i.pago?'#059669':'#dc2626'}">${fmtR(i.valor)}</span>
         </div>`).join('')}
       <div style="display:flex;justify-content:space-between;margin-top:6px;padding-top:6px;border-top:1px solid #e4e0f5;font-size:.82rem;font-weight:600">
@@ -3175,32 +3197,62 @@ function renderExtratoPublico(mesDataOrLegacy, pessoa, mes, uid) {
   }
 
   const acerto = data.acerto;
-  const acertoHTML = acerto ? `
+  const principalItens = Array.isArray(acerto && acerto.principalItens) ? acerto.principalItens : [];
+  const principalItensHTML = principalItens.map(item => `
+    <div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #f0eeff;font-size:.82rem">
+      <span style="flex:1;min-width:0;color:#5b5680">
+        <span style="display:block;overflow-wrap:anywhere">${escapeHTML(item.nome)}</span>
+        <span style="display:block;font-size:.7rem;color:#9990c0;margin-top:2px">
+          ${item.origem === 'fixa' ? 'Conta fixa' : 'Crédito'} · ${item.pago ? 'Pago' : 'Pendente'}
+        </span>
+      </span>
+      <span style="font-weight:600;color:${item.pago?'#059669':'#1e1b3a'};white-space:nowrap">${fmtR(item.valor)}</span>
+    </div>`).join('');
+  const principalDeveHTML = acerto ? `
     <div style="background:white;border:1px solid #e4e0f5;border-radius:12px;padding:.875rem;margin-bottom:.75rem">
-      <div style="font-weight:700;color:#1e1b3a;font-size:.88rem;margin-bottom:.65rem"> Acerto entre vocês</div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:.65rem">
-        <div style="background:#fee2e2;border-radius:8px;padding:.6rem">
-          <div style="font-size:.65rem;color:#dc2626;font-weight:600;text-transform:uppercase;margin-bottom:3px">Você deve à pessoa principal</div>
-          <div style="font-size:.9rem;font-weight:700;color:#dc2626">${fmtR(data.total)}</div>
-          <div style="font-size:.7rem;color:#9990c0;margin-top:3px">Falta: ${fmtR(data.falta)}</div>
-        </div>
-        <div style="background:#d1fae5;border-radius:8px;padding:.6rem">
-          <div style="font-size:.65rem;color:#059669;font-weight:600;text-transform:uppercase;margin-bottom:3px">A pessoa principal deve a você</div>
-          <div style="font-size:.9rem;font-weight:700;color:#059669">${fmtR(acerto.principalTotal)}</div>
-          <div style="font-size:.7rem;color:#9990c0;margin-top:3px">Falta: ${fmtR(acerto.principalFalta)}</div>
-        </div>
-      </div>
-      ${acerto.pagador === 'quitado'
-        ? '<div style="border-radius:8px;padding:8px;background:#d1fae5;text-align:center;font-size:.88rem;font-weight:700;color:#059669"> Saldo final: vocês estão quites</div>'
-        : `<div style="border-radius:8px;padding:8px;background:${acerto.pagador === 'principal' ? '#d1fae5' : '#fef3c7'};text-align:center;font-size:.88rem;font-weight:700;color:${acerto.pagador === 'principal' ? '#059669' : '#d97706'}">Saldo final: ${acerto.pagador === 'principal' ? 'a pessoa principal paga você' : 'você paga a pessoa principal'} ${fmtR(Math.abs(acerto.saldo))}</div>`
+      <div style="font-weight:700;color:#1e1b3a;font-size:.88rem;margin-bottom:.5rem">Detalhamento: a pessoa principal deve a você</div>
+      ${principalItens.length
+        ? principalItensHTML
+        : `<p style="font-size:.78rem;color:#9990c0;padding:.5rem 0">
+            ${acerto.principalTotal > 0
+              ? 'Este link foi criado antes de incluir os lançamentos detalhados. Gere um novo link para ver os itens.'
+              : 'Não há lançamentos da pessoa principal em aberto com você.'}
+          </p>`
       }
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:.65rem;padding-top:.65rem;border-top:1px solid #e4e0f5">
+        <div><div style="font-size:.62rem;color:#9990c0;text-transform:uppercase">Total</div><div style="font-size:.8rem;font-weight:700;color:#1e1b3a">${fmtR(acerto.principalTotal)}</div></div>
+        <div><div style="font-size:.62rem;color:#9990c0;text-transform:uppercase">Pago</div><div style="font-size:.8rem;font-weight:700;color:#059669">${fmtR(acerto.principalPago)}</div></div>
+        <div><div style="font-size:.62rem;color:#9990c0;text-transform:uppercase">Falta</div><div style="font-size:.8rem;font-weight:700;color:#d97706">${fmtR(acerto.principalFalta)}</div></div>
+      </div>
+    </div>` : '';
+
+  const voceDeveHTML = `
+    <div style="background:white;border:1px solid #e4e0f5;border-radius:12px;padding:.875rem;margin-bottom:.75rem">
+      <div style="font-weight:700;color:#1e1b3a;font-size:.88rem;margin-bottom:.5rem">Detalhamento: você deve à pessoa principal</div>
+      <p style="font-size:.72rem;color:#9990c0;margin-bottom:.65rem">Os lançamentos por cartão detalham a dívida apresentada na situação do pagamento.</p>
+      ${cartaoHTML || '<p style="font-size:.78rem;color:#9990c0">Não há lançamentos em cartões reconhecidos neste extrato.</p>'}
+      ${acombinarHTML}
+    </div>`;
+
+  const acertoHTML = acerto ? `
+    <div style="border-radius:10px;padding:.875rem;margin-bottom:.75rem;background:${acerto.pagador === 'quitado' ? '#d1fae5' : acerto.pagador === 'principal' ? '#d1fae5' : '#fef3c7'};text-align:center">
+      <div style="font-size:.68rem;font-weight:600;color:#5b5680;text-transform:uppercase;margin-bottom:4px">Saldo final após compensação</div>
+      <div style="font-size:.98rem;font-weight:700;color:${acerto.pagador === 'pessoa' ? '#d97706' : '#059669'}">
+        ${acerto.pagador === 'quitado'
+          ? 'Vocês estão quites'
+          : ` ${acerto.pagador === 'principal' ? 'A pessoa principal paga você' : 'Você paga a pessoa principal'} ${fmtR(Math.abs(acerto.saldo))}`
+        }
+      </div>
+      <div style="font-size:.72rem;color:#5b5680;margin-top:5px">
+        ${fmtR(acerto.principalFalta)} que a pessoa principal deve − ${fmtR(data.falta)} que você deve
+      </div>
     </div>` : '';
 
   // Payment progress bar
   const pct = data.total > 0 ? Math.min(100, Math.round(data.pago / data.total * 100)) : 0;
   const pagamentoHTML = `
     <div style="background:white;border:1px solid #e4e0f5;border-radius:12px;padding:.875rem;margin-bottom:.75rem">
-      <div style="font-weight:600;color:#1e1b3a;font-size:.88rem;margin-bottom:.75rem"> Situação do pagamento</div>
+      <div style="font-weight:600;color:#1e1b3a;font-size:.88rem;margin-bottom:.75rem">Situação do pagamento: você deve à pessoa principal</div>
       <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:.75rem">
         <div style="background:#fee2e2;border-radius:8px;padding:.6rem;text-align:center">
           <div style="font-size:.62rem;color:#dc2626;font-weight:600;text-transform:uppercase;margin-bottom:2px">Total</div>
@@ -3231,17 +3283,14 @@ function renderExtratoPublico(mesDataOrLegacy, pessoa, mes, uid) {
   document.getElementById('extrato-content').innerHTML = `
     <div style="text-align:center;margin-bottom:1.25rem">
       <div style="font-size:1.75rem;margin-bottom:.25rem">💜</div>
-      <h2 style="color:#1e1b3a;font-size:1.15rem;font-weight:700;margin-bottom:.25rem">Olá, ${data.pessoa}!</h2>
-      <p style="color:#9990c0;font-size:.82rem">Extrato de ${data.mes}</p>
+      <h2 style="color:#1e1b3a;font-size:1.15rem;font-weight:700;margin-bottom:.25rem">Olá, ${pessoaLabel}!</h2>
+      <p style="color:#9990c0;font-size:.82rem">Extrato de ${escapeHTML(data.mes)}</p>
       ${data.isLive?'<span style="font-size:.68rem;background:#d1fae5;color:#059669;padding:2px 8px;border-radius:20px;font-weight:600">Ao vivo</span>':''}
     </div>
     ${pagamentoHTML}
-    ${acertoHTML}
-    ${euDevoHTML}
-    ${netHTML}
-    <div style="font-size:.72rem;font-weight:600;color:#9990c0;text-transform:uppercase;letter-spacing:.05em;margin-bottom:.5rem">O que você me deve — por cartão</div>
-    ${cartaoHTML}
-    ${acombinarHTML}
+    ${voceDeveHTML}
+    ${principalDeveHTML}
+    ${acerto ? acertoHTML : euDevoHTML + netHTML}
     <p style="font-size:.68rem;color:#c4bde8;text-align:center;margin-top:1rem">
       ${data.isLive ? 'Atualiza automaticamente a cada 30s' : 'Gerado em '+new Date(data.geradoEm).toLocaleDateString('pt-BR')}
        • Controle Financeiro

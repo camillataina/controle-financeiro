@@ -276,6 +276,30 @@ test('shows Celebr’art only to its authorized email address', () => {
   assert.equal(context.canAccessCelebrart(), false);
 });
 
+test('shows the Celebr’art help topic only to its authorized email address', () => {
+  const renderHelp = email => {
+    const help = {innerHTML:''};
+    const context = runExtractedFunction(
+      "const CELEBRART_EMAIL = 'camilataina30@gmail.com';",
+      'function prepareUserSession(user) {',
+      {
+        window:{_userEmail:email},
+        document:{getElementById:()=>help}
+      }
+    );
+    const start = html.indexOf('function renderAjuda() {');
+    const end = html.indexOf('function renderResumo() {', start);
+    assert.notEqual(start, -1);
+    assert.notEqual(end, -1);
+    vm.runInContext(html.slice(start, end), context);
+    context.renderAjuda();
+    return help.innerHTML;
+  };
+
+  assert.match(renderHelp('camilataina30@gmail.com'), /<summary> Celebr'art<\/summary>/);
+  assert.doesNotMatch(renderHelp('friend@example.com'), /Celebr'art/);
+});
+
 test('excludes Celebr’art from invoice totals for every other account', () => {
   const context = runExtractedFunction(
     "const CELEBRART_EMAIL = 'camilataina30@gmail.com';",
@@ -322,6 +346,9 @@ test('builds a shared statement with the net settlement between the principal an
   assert.equal(share.acerto.principalFalta, 510.38);
   assert.equal(share.acerto.saldo, 486.42);
   assert.equal(share.acerto.pagador, 'principal');
+  assert.deepEqual(JSON.parse(JSON.stringify(share.acerto.principalItens)), [
+    {nome:'Conta',valor:510.38,pago:false,origem:'fixa'}
+  ]);
 });
 
 test('compensates paid items and marks mutual debts as settled in the shared statement', () => {
@@ -348,4 +375,59 @@ test('compensates paid items and marks mutual debts as settled in the shared sta
   assert.equal(share.acerto.principalFalta, 10);
   assert.equal(share.acerto.saldo, -20);
   assert.equal(share.acerto.pagador, 'pessoa');
+  assert.deepEqual(JSON.parse(JSON.stringify(share.acerto.principalItens)), [
+    {nome:'Conta',valor:20,pago:true,origem:'fixa'},
+    {nome:'Outra conta',valor:10,pago:false,origem:'credito'}
+  ]);
+});
+
+test('renders both detailed debts and the net result safely in the public statement', () => {
+  const loading = {style:{}};
+  const content = {style:{}};
+  const context = runExtractedFunction(
+    'function renderExtratoPublico(mesDataOrLegacy, pessoa, mes, uid) {',
+    'window.gerarLinkCompartilhamento = gerarLinkCompartilhamento;',
+    {
+      document:{
+        getElementById:id=>id==='extrato-loading'?loading:content
+      }
+    }
+  );
+  context.renderExtratoPublico({
+    pessoa:'Kayque',
+    mes:'Dezembro 2026',
+    geradoEm:'2026-12-06T12:00:00.000Z',
+    total:23.96,
+    pago:0,
+    falta:23.96,
+    cartoes:{Nubank:[{
+      nome:'Compra <script>alert(1)</script>',
+      valor:23.96,
+      cartao:'Nubank',
+      dia:16,
+      pago:false
+    }]},
+    acerto:{
+      principalTotal:510.38,
+      principalPago:0,
+      principalFalta:510.38,
+      saldo:486.42,
+      pagador:'principal',
+      principalItens:[{
+        nome:'Conta <img src=x onerror=alert(1)>',
+        valor:510.38,
+        pago:false,
+        origem:'fixa'
+      }]
+    },
+    acombinar:[]
+  }, null, null, null);
+  const html = content.innerHTML;
+
+  assert.match(html, /Situação do pagamento: você deve à pessoa principal/);
+  assert.match(html, /Detalhamento: a pessoa principal deve a você/);
+  assert.match(html, /Detalhamento: você deve à pessoa principal/);
+  assert.match(html, /A pessoa principal paga você R\$ 486,42/);
+  assert.match(html, /&lt;img src=x onerror=alert\(1\)&gt;/);
+  assert.doesNotMatch(html, /<img src=x/);
 });

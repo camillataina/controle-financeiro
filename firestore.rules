@@ -28,13 +28,14 @@ service cloud.firestore {
               'principalTotal', 'principalPago', 'principalFalta', 'saldo', 'pagador'
             ])
             && data.acerto.keys().hasOnly([
-              'principalTotal', 'principalPago', 'principalFalta', 'saldo', 'pagador'
+              'principalTotal', 'principalPago', 'principalFalta', 'saldo', 'pagador', 'principalItens'
             ])
             && data.acerto.principalTotal is number
             && data.acerto.principalPago is number
             && data.acerto.principalFalta is number
             && data.acerto.saldo is number
             && data.acerto.pagador in ['principal', 'pessoa', 'quitado']
+            && (!data.acerto.keys().hasAny(['principalItens']) || data.acerto.principalItens is list)
           ));
       }
 

@@ -74,7 +74,8 @@ test('allows only the bounded bilateral settlement fields in share snapshots', a
       principalPago:0,
       principalFalta:510.38,
       saldo:486.42,
-      pagador:'principal'
+      pagador:'principal',
+      principalItens:[{nome:'Conta',valor:510.38,pago:false,origem:'fixa'}]
     }
   };
 
@@ -82,5 +83,9 @@ test('allows only the bounded bilateral settlement fields in share snapshots', a
   await assertFails(setDoc(doc(owner, 'extratos/invalid-settlement-share'), {
     ...share,
     acerto:{...share.acerto, uid:'alice'}
+  }));
+  await assertFails(setDoc(doc(owner, 'extratos/invalid-settlement-items'), {
+    ...share,
+    acerto:{...share.acerto, principalItens:'Conta'}
   }));
 });
